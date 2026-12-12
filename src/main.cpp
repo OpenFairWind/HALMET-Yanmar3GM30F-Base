@@ -160,6 +160,13 @@ void setup() {
                     //->enable_ota("my_ota_password")
                     ->get_app();
 
+  // Disable WiFi modem power save. The Arduino core defaults to
+  // WIFI_PS_MIN_MODEM in station mode, so the radio only wakes on router
+  // beacons and each incoming packet waits 100-300 ms: the web UI becomes very
+  // slow once the device joins an infrastructure network (soft-AP mode is
+  // unaffected). Costs roughly 20-30 mA extra while connected.
+  WiFi.setSleep(false);
+
 #ifndef ENABLE_SIGNALK
   // Initialize components that would normally be present in SensESPApp
   networking = std::make_shared<Networking>("/System/WiFi Settings", "", "");
