@@ -127,7 +127,7 @@ void setup() {
   BUILDER_CLASS builder;
   sensesp_app = (&builder)
                     // EDIT: Set a custom hostname for the app.
-                    ->set_hostname("halmet")
+                    ->set_hostname("Yanmar3GM30F")
                     // EDIT: Optionally, hard-code the WiFi and Signal K server
                     // settings. This is normally not needed. These three calls
                     // exist only on SensESPAppBuilder and do not compile when
@@ -192,7 +192,7 @@ void setup() {
   nmea2000->SetProductInformation(
       "20231229",  // Manufacturer's Model serial code (max 32 chars)
       104,         // Manufacturer's product code
-      "HALMET",    // Manufacturer's Model ID (max 33 chars)
+      "Yanmar3GM30F",    // Manufacturer's Model ID (max 33 chars)
       "1.0.0",     // Manufacturer's Software version code (max 40 chars)
       "1.0.0"      // Manufacturer's Model version (max 24 chars)
   );
@@ -210,7 +210,7 @@ void setup() {
       GetBoardSerialNumber(),  // Unique number. Use e.g. Serial number.
       140,                     // Device function: Engine
       50,                      // Device class: Propulsion
-      2046);                   // Manufacturer code
+      172);                   // Manufacturer code
 
   nmea2000->SetMode(tNMEA2000::N2km_NodeOnly,
                     71  // Default N2k node address
@@ -318,21 +318,26 @@ void setup() {
       ConnectAlarmSender(kDigitalInputPin2, "D2", enable_signalk_output);
   auto alarm_d3_input =
       ConnectAlarmSender(kDigitalInputPin3, "D3", enable_signalk_output);
-  // auto alarm_d4_input =
-  //     ConnectAlarmSender(kDigitalInputPin4, "D4", enable_signalk_output);
+  auto alarm_d4_input =
+      ConnectAlarmSender(kDigitalInputPin4, "D4", enable_signalk_output);
 
   // Update the alarm states based on the input value changes.
-  // EDIT: If you added more alarm inputs, uncomment the respective lines below.
-  alarm_d2_input->connect_to(
+  
+  auto alarm_d2_inverted = alarm_d2_input->connect_to(
+      new LambdaTransform<bool, bool>([](bool value) { return !value; }));
+  alarm_d2_inverted->connect_to(
       new LambdaConsumer<bool>([](bool value) { alarm_states[1] = value; }));
-  // In this example, alarm_d3_input is active low, so invert the value.
+
   auto alarm_d3_inverted = alarm_d3_input->connect_to(
       new LambdaTransform<bool, bool>([](bool value) { return !value; }));
   alarm_d3_inverted->connect_to(
       new LambdaConsumer<bool>([](bool value) { alarm_states[2] = value; }));
-  // alarm_d4_input->connect_to(
-  //     new LambdaConsumer<bool>([](bool value) { alarm_states[3] = value; }));
-
+  
+  auto alarm_d4_inverted = alarm_d4_input->connect_to(
+      new LambdaTransform<bool, bool>([](bool value) { return !value; }));
+  alarm_d4_inverted->connect_to(
+      new LambdaConsumer<bool>([](bool value) { alarm_states[3] = value; }));
+  
 #ifdef ENABLE_NMEA2000_OUTPUT
   // EDIT: This example connects the D2 alarm input to the low oil pressure
   // warning. Modify according to your needs.
@@ -345,11 +350,9 @@ void setup() {
       ->set_description("NMEA 2000 dynamic engine parameters for engine 1")
       ->set_sort_order(3010);
 
-  alarm_d2_input->connect_to(engine_dynamic_sender->low_oil_pressure_);
-
-  // This is just an example -- normally temperature alarms would not be
-  // active-low (inverted).
   alarm_d3_inverted->connect_to(engine_dynamic_sender->over_temperature_);
+  alarm_d4_inverted->connect_to(engine_dynamic_sender->low_oil_pressure_);
+
 #endif  // ENABLE_NMEA2000_OUTPUT
 
   // FIXME: Transmit the alarms over SK as well.
