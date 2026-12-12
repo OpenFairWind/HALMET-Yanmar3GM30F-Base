@@ -30,6 +30,7 @@
 #include "sensesp/sensors/sensor.h"
 #include "sensesp/signalk/signalk_output.h"
 #include "sensesp/system/lambda_consumer.h"
+#include "sensesp/system/observablevalue.h"
 #include "sensesp/system/system_status_led.h"
 #include "sensesp/transforms/lambda_transform.h"
 #include "sensesp/transforms/linear.h"
@@ -81,8 +82,29 @@ ObservableValue<int> n2k_rx_counter{0};
 TwoWire* i2c;
 Adafruit_SSD1306* display;
 
-// Store alarm states in an array for local display output
+// Store alarm states in an array for local display output:
+// [0] not charging, [1] saildrive seal, [2] water temperature, [3] oil pressure
 bool alarm_states[4] = {false, false, false, false};
+
+// Raw (ungated) alarm input levels: true when the input pin reads LOW.
+static bool raw_saildrive_alarm = false;
+static bool raw_temperature_alarm = false;
+static bool raw_oil_alarm = false;
+
+// Engine state derived from A2 (panel 12 V) and D1 (tacho).
+static bool ignition_on = false;
+static bool charging = false;
+// millis() when the engine was first seen running (forced non-zero), or 0.
+static unsigned long running_since = 0;
+
+// Gated outputs, re-emitted every 500 ms by the engine state section.
+static ObservableValue<bool> ignition_state{false};
+static ObservableValue<bool> engine_running{false};
+static ObservableValue<bool> charging_state{false};
+static ObservableValue<bool> saildrive_alarm{false};
+static ObservableValue<bool> temperature_alarm{false};
+static ObservableValue<bool> oil_pressure_alarm{false};
+static ObservableValue<bool> not_charging_alarm{false};
 
 // Set the ADS1115 GAIN to adjust the analog input voltage range.
 // On HALMET, this refers to the voltage range of the ADS1115 input
@@ -137,6 +159,13 @@ void setup() {
                     // EDIT: Enable OTA updates with a password.
                     //->enable_ota("my_ota_password")
                     ->get_app();
+
+  // Disable WiFi modem power save. The Arduino core defaults to
+  // WIFI_PS_MIN_MODEM in station mode, so the radio only wakes on router
+  // beacons and each incoming packet waits 100-300 ms: the web UI becomes very
+  // slow once the device joins an infrastructure network (soft-AP mode is
+  // unaffected). Costs roughly 20-30 mA extra while connected.
+  WiFi.setSleep(false);
 
 #ifndef ENABLE_SIGNALK
   // Initialize components that would normally be present in SensESPApp
@@ -311,36 +340,35 @@ void setup() {
 
   ///////////////////////////////////////////////////////////////////
   // Digital alarm inputs
+  //
+  // Yanmar 3GM30F harness, HALMET wired in parallel with the cockpit panel:
+  //   D2  saildrive seal alarm     (green-yellow)
+  //   D3  water temperature alarm  (blue-white)
+  //   D4  oil pressure alarm       (yellow-white)
+  // Each sender switch closes to engine GND on alarm, so pin LOW = alarm and
+  // HIGH = OK. The lines are pulled up only through the panel bulbs, which
+  // are fed from the ignition-switched 12 V: with the key off every line reads
+  // LOW. The oil pressure switch is also closed at key-on and while cranking.
+  // The raw levels are therefore only stored here; the gated alarms are
+  // computed in the engine state section below.
+  //
+  // The raw Signal K output of ConnectAlarmSender (alarm.Dx) is disabled.
 
   // EDIT: More alarm inputs can be defined by duplicating the lines below.
   // Make sure to not define a pin for both a tacho and an alarm.
-  auto alarm_d2_input =
-      ConnectAlarmSender(kDigitalInputPin2, "D2", enable_signalk_output);
-  auto alarm_d3_input =
-      ConnectAlarmSender(kDigitalInputPin3, "D3", enable_signalk_output);
-  auto alarm_d4_input =
-      ConnectAlarmSender(kDigitalInputPin4, "D4", enable_signalk_output);
+  auto alarm_d2_input = ConnectAlarmSender(kDigitalInputPin2, "D2", false);
+  auto alarm_d3_input = ConnectAlarmSender(kDigitalInputPin3, "D3", false);
+  auto alarm_d4_input = ConnectAlarmSender(kDigitalInputPin4, "D4", false);
 
-  // Update the alarm states based on the input value changes.
-  
-  auto alarm_d2_inverted = alarm_d2_input->connect_to(
-      new LambdaTransform<bool, bool>([](bool value) { return !value; }));
-  alarm_d2_inverted->connect_to(
-      new LambdaConsumer<bool>([](bool value) { alarm_states[1] = value; }));
+  alarm_d2_input->connect_to(
+      new LambdaConsumer<bool>([](bool level) { raw_saildrive_alarm = !level; }));
+  alarm_d3_input->connect_to(new LambdaConsumer<bool>(
+      [](bool level) { raw_temperature_alarm = !level; }));
+  alarm_d4_input->connect_to(
+      new LambdaConsumer<bool>([](bool level) { raw_oil_alarm = !level; }));
 
-  auto alarm_d3_inverted = alarm_d3_input->connect_to(
-      new LambdaTransform<bool, bool>([](bool value) { return !value; }));
-  alarm_d3_inverted->connect_to(
-      new LambdaConsumer<bool>([](bool value) { alarm_states[2] = value; }));
-  
-  auto alarm_d4_inverted = alarm_d4_input->connect_to(
-      new LambdaTransform<bool, bool>([](bool value) { return !value; }));
-  alarm_d4_inverted->connect_to(
-      new LambdaConsumer<bool>([](bool value) { alarm_states[3] = value; }));
-  
 #ifdef ENABLE_NMEA2000_OUTPUT
-  // EDIT: This example connects the D2 alarm input to the low oil pressure
-  // warning. Modify according to your needs.
+  // Connected to the gated alarms in the engine state section below.
   N2kEngineParameterDynamicSender* engine_dynamic_sender =
       new N2kEngineParameterDynamicSender("/NMEA 2000/Engine 1 Dynamic", 0,
                                           nmea2000);
@@ -349,13 +377,7 @@ void setup() {
       ->set_title("Engine 1 Dynamic")
       ->set_description("NMEA 2000 dynamic engine parameters for engine 1")
       ->set_sort_order(3010);
-
-  alarm_d3_inverted->connect_to(engine_dynamic_sender->over_temperature_);
-  alarm_d4_inverted->connect_to(engine_dynamic_sender->low_oil_pressure_);
-
 #endif  // ENABLE_NMEA2000_OUTPUT
-
-  // FIXME: Transmit the alarms over SK as well.
 
   ///////////////////////////////////////////////////////////////////
   // Digital tacho inputs
@@ -386,6 +408,110 @@ void setup() {
     tacho_d1_frequency->connect_to(new LambdaConsumer<float>(
         [](float value) { PrintValue(display, 3, "RPM D1", 60 * value); }));
   }
+
+  ///////////////////////////////////////////////////////////////////
+  // Engine state and alarm gating
+  //
+  // A2 reads the ignition-switched panel 12 V: ~0 V key off, ~12 V key on and
+  // not charging, ~14 V while the alternator is charging. Together with the
+  // D1 tacho it decides which raw alarm inputs are meaningful.
+
+  // EDIT: Engine state thresholds.
+  const float kIgnitionOnVoltage = 10.0;   // A2 above this: key on
+  const float kIgnitionOffVoltage = 8.0;   // A2 below this: key off
+  const float kChargingOnVoltage = 13.3;   // A2 above this: charging
+  const float kChargingOffVoltage = 13.0;  // A2 below this: not charging
+  const float kRunningRevs = 5.0;          // rev/s (300 rpm): engine running
+  const unsigned long kOilPressureDelayMs = 5000;  // Oil alarm grace period
+  const unsigned long kChargeDelayMs = 30000;      // Alternator cut-in grace
+
+  a2_voltage->connect_to(new LambdaConsumer<float>([=](float v) {
+    if (v > kIgnitionOnVoltage) {
+      ignition_on = true;
+    } else if (v < kIgnitionOffVoltage) {
+      ignition_on = false;
+    }
+    if (v > kChargingOnVoltage) {
+      charging = true;
+    } else if (v < kChargingOffVoltage) {
+      charging = false;
+    }
+  }));
+
+  tacho_d1_frequency->connect_to(new LambdaConsumer<float>([=](float revs) {
+    if (revs > kRunningRevs) {
+      // "| 1" keeps the timestamp non-zero even if millis() is 0.
+      if (running_since == 0) running_since = millis() | 1;
+    } else {
+      running_since = 0;
+    }
+  }));
+
+  // Emit every output on every tick, not only on change: the RepeatExpiring
+  // fields of the N2K dynamic sender expire after 5 s without input.
+  event_loop()->onRepeat(500, [=]() {
+    bool running = ignition_on && running_since != 0;
+    unsigned long run_ms = running ? millis() - running_since : 0;
+
+    bool saildrive = ignition_on && raw_saildrive_alarm;
+    bool temperature = ignition_on && raw_temperature_alarm;
+    bool oil = running && run_ms > kOilPressureDelayMs && raw_oil_alarm;
+    bool not_charging = running && run_ms > kChargeDelayMs && !charging;
+
+    ignition_state.set(ignition_on);
+    engine_running.set(running);
+    charging_state.set(charging);
+    saildrive_alarm.set(saildrive);
+    temperature_alarm.set(temperature);
+    oil_pressure_alarm.set(oil);
+    not_charging_alarm.set(not_charging);
+
+    alarm_states[0] = not_charging;
+    alarm_states[1] = saildrive;
+    alarm_states[2] = temperature;
+    alarm_states[3] = oil;
+  });
+
+#ifdef ENABLE_NMEA2000_OUTPUT
+  temperature_alarm.connect_to(engine_dynamic_sender->over_temperature_);
+  oil_pressure_alarm.connect_to(engine_dynamic_sender->low_oil_pressure_);
+  not_charging_alarm.connect_to(engine_dynamic_sender->charge_indicator_);
+  // PGN 127489 has no saildrive seal bit; report it as warning level 1.
+  saildrive_alarm.connect_to(engine_dynamic_sender->warning_level_1_);
+  a2_voltage->connect_to(new LambdaConsumer<float>([engine_dynamic_sender](
+                                                       float v) {
+    engine_dynamic_sender->alternator_potential_->set(v);
+  }));
+#endif  // ENABLE_NMEA2000_OUTPUT
+
+#ifdef ENABLE_SIGNALK
+  auto connect_sk_bool = [](ObservableValue<bool>& source, const char* sk_path,
+                            const char* config_path, const char* title) {
+    auto sk_output = new SKOutputBool(sk_path, config_path);
+    ConfigItem(sk_output)
+        ->set_title(title)
+        ->set_description(title)
+        ->set_sort_order(3020);
+    source.connect_to(sk_output);
+  };
+
+  connect_sk_bool(ignition_state, "propulsion.main.state.ignition",
+                  "/Engine State/Ignition SK Path", "Ignition Signal K Path");
+  connect_sk_bool(engine_running, "propulsion.main.state.running",
+                  "/Engine State/Running SK Path",
+                  "Engine Running Signal K Path");
+  connect_sk_bool(charging_state, "electrical.alternators.main.charging",
+                  "/Engine State/Charging SK Path", "Charging Signal K Path");
+  connect_sk_bool(saildrive_alarm, "propulsion.main.alarms.saildriveSeal",
+                  "/Alarm D2/SK Path", "Saildrive Seal Alarm Signal K Path");
+  connect_sk_bool(temperature_alarm, "propulsion.main.alarms.overTemperature",
+                  "/Alarm D3/SK Path", "Over Temperature Alarm Signal K Path");
+  connect_sk_bool(oil_pressure_alarm, "propulsion.main.alarms.lowOilPressure",
+                  "/Alarm D4/SK Path", "Low Oil Pressure Alarm Signal K Path");
+  connect_sk_bool(not_charging_alarm, "propulsion.main.alarms.notCharging",
+                  "/Engine State/Not Charging SK Path",
+                  "Not Charging Alarm Signal K Path");
+#endif  // ENABLE_SIGNALK
 
 #ifdef ENABLE_NMEA2000_OUTPUT
   ///////////////////////////////////////////////////////////////////
