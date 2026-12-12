@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <rect width="980" height="560" fill="#ffffff"/>
+  <text x="490" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#222">Harness connections (HALMET in parallel with the cockpit panel)</text>
+
+  <!-- Battery and key -->
+  <rect x="20" y="60" width="90" height="50" rx="6" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <text x="65" y="82" text-anchor="middle" font-weight="bold">Battery</text>
+  <text x="65" y="100" text-anchor="middle" font-size="12">+12 V</text>
+  <line x1="110" y1="85" x2="150" y2="85" stroke="#c0392b" stroke-width="2.5"/>
+  <!-- key switch symbol -->
+  <circle cx="155" cy="85" r="4" fill="#333"/>
+  <line x1="155" y1="85" x2="190" y2="70" stroke="#333" stroke-width="2"/>
+  <circle cx="195" cy="85" r="4" fill="#333"/>
+  <text x="175" y="62" text-anchor="middle" font-size="12">Key</text>
+  <!-- panel bus -->
+  <line x1="199" y1="85" x2="700" y2="85" stroke="#c0392b" stroke-width="3"/>
+  <text x="450" y="76" text-anchor="middle" fill="#c0392b" font-weight="bold">Panel 12 V bus (ignition-switched)</text>
+
+  <!-- Panel box -->
+  <rect x="220" y="100" width="480" height="150" rx="8" fill="none" stroke="#c77b1c" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="230" y="118" fill="#7a4a0c" font-weight="bold">Cockpit panel (unchanged)</text>
+
+  <!-- three lamp branches at x=300, 430, 560 -->
+  <g stroke="#c0392b" stroke-width="2">
+    <line x1="300" y1="85" x2="300" y2="150"/>
+    <line x1="430" y1="85" x2="430" y2="150"/>
+    <line x1="560" y1="85" x2="560" y2="150"/>
+  </g>
+  <!-- lamps -->
+  <g fill="#fff8d6" stroke="#333" stroke-width="1.5">
+    <circle cx="300" cy="170" r="18"/>
+    <circle cx="430" cy="170" r="18"/>
+    <circle cx="560" cy="170" r="18"/>
+  </g>
+  <g stroke="#333" stroke-width="1.5">
+    <line x1="287" y1="157" x2="313" y2="183"/><line x1="313" y1="157" x2="287" y2="183"/>
+    <line x1="417" y1="157" x2="443" y2="183"/><line x1="443" y1="157" x2="417" y2="183"/>
+    <line x1="547" y1="157" x2="573" y2="183"/><line x1="573" y1="157" x2="547" y2="183"/>
+  </g>
+  <g font-size="12" fill="#333">
+    <text x="324" y="166">Saildrive</text><text x="324" y="180">lamp</text>
+    <text x="454" y="166">Temp</text><text x="454" y="180">lamp</text>
+    <text x="584" y="166">Oil</text><text x="584" y="180">lamp</text>
+  </g>
+
+  <!-- signal wires from lamps down to engine switches -->
+  <line x1="300" y1="188" x2="300" y2="420" stroke="#9acd32" stroke-width="3"/>
+  <line x1="300" y1="188" x2="300" y2="420" stroke="#e1c600" stroke-width="3" stroke-dasharray="8 8"/>
+  <line x1="430" y1="188" x2="430" y2="420" stroke="#2a64a8" stroke-width="3"/>
+  <line x1="430" y1="188" x2="430" y2="420" stroke="#ffffff" stroke-width="3" stroke-dasharray="8 8"/>
+  <line x1="560" y1="188" x2="560" y2="420" stroke="#e1c600" stroke-width="3"/>
+  <line x1="560" y1="188" x2="560" y2="420" stroke="#ffffff" stroke-width="3" stroke-dasharray="8 8"/>
+  <g font-size="11" fill="#333">
+    <text x="306" y="232">green-yellow</text>
+    <text x="436" y="232">blue-white</text>
+    <text x="566" y="232">yellow-white</text>
+  </g>
+
+  <!-- Engine box -->
+  <rect x="220" y="400" width="480" height="140" rx="8" fill="#fdf0e0" stroke="#c77b1c" stroke-width="1.5"/>
+  <text x="230" y="530" fill="#7a4a0c" font-weight="bold">Engine / saildrive</text>
+  <!-- switches -->
+  <g stroke="#333" stroke-width="2">
+    <circle cx="300" cy="424" r="4" fill="#333"/><line x1="300" y1="424" x2="318" y2="452"/><circle cx="300" cy="460" r="4" fill="#333"/>
+    <circle cx="430" cy="424" r="4" fill="#333"/><line x1="430" y1="424" x2="448" y2="452"/><circle cx="430" cy="460" r="4" fill="#333"/>
+    <circle cx="560" cy="424" r="4" fill="#333"/><line x1="560" y1="424" x2="578" y2="452"/><circle cx="560" cy="460" r="4" fill="#333"/>
+    <line x1="300" y1="464" x2="300" y2="490"/>
+    <line x1="430" y1="464" x2="430" y2="490"/>
+    <line x1="560" y1="464" x2="560" y2="490"/>
+    <line x1="260" y1="490" x2="680" y2="490" stroke-width="3"/>
+  </g>
+  <g font-size="11" fill="#333">
+    <text x="324" y="446">seal</text>
+    <text x="454" y="446">temp</text>
+    <text x="584" y="446">oil press.</text>
+  </g>
+  <text x="470" y="508" text-anchor="middle" font-size="12" fill="#333">Engine GND (switches close to GND on alarm)</text>
+
+  <!-- tacho source -->
+  <rect x="610" y="410" width="80" height="30" rx="4" fill="#fff" stroke="#333"/>
+  <text x="650" y="430" text-anchor="middle" font-size="12">Tacho src</text>
+
+  <!-- HALMET -->
+  <rect x="780" y="110" width="180" height="420" rx="10" fill="#e6f0fb" stroke="#2a64a8" stroke-width="2"/>
+  <text x="870" y="134" text-anchor="middle" font-weight="bold" fill="#163e6e">HALMET</text>
+  <g fill="#fff" stroke="#2a64a8">
+    <rect x="780" y="150" width="60" height="28"/>
+    <rect x="780" y="200" width="60" height="28"/>
+    <rect x="780" y="250" width="60" height="28"/>
+    <rect x="780" y="300" width="60" height="28"/>
+    <rect x="780" y="350" width="60" height="28"/>
+    <rect x="780" y="400" width="60" height="28"/>
+    <rect x="780" y="476" width="60" height="28"/>
+  </g>
+  <g font-weight="bold" fill="#163e6e" text-anchor="middle">
+    <text x="810" y="169">A2</text>
+    <text x="810" y="219">D2</text>
+    <text x="810" y="269">D3</text>
+    <text x="810" y="319">D4</text>
+    <text x="810" y="369">D1</text>
+    <text x="810" y="419">A1</text>
+    <text x="810" y="495">GND</text>
+  </g>
+  <g font-size="12" fill="#333">
+    <text x="850" y="169">panel voltage</text>
+    <text x="850" y="219">saildrive alarm</text>
+    <text x="850" y="269">temp alarm</text>
+    <text x="850" y="319">oil alarm</text>
+    <text x="850" y="369">tacho</text>
+    <text x="850" y="419">fuel sender</text>
+    <text x="850" y="495">common GND</text>
+  </g>
+
+  <!-- taps (dashed) -->
+  <g stroke="#555" stroke-width="1.6" fill="none" stroke-dasharray="5 4">
+    <path d="M700,85 L740,85 L740,164 L778,164"/>
+    <path d="M300,290 L760,290 L760,214 L778,214"/>
+    <path d="M430,320 L765,320 L765,264 L778,264"/>
+    <path d="M560,340 L770,340 L770,314 L778,314"/>
+    <path d="M690,425 L720,425 L720,364 L778,364"/>
+    <path d="M680,490 L778,490"/>
+  </g>
+  <g fill="#555">
+    <circle cx="300" cy="290" r="4"/>
+    <circle cx="430" cy="320" r="4"/>
+    <circle cx="560" cy="340" r="4"/>
+  </g>
+  <!-- fuse on A2 tap -->
+  <rect x="728" y="112" width="24" height="12" fill="#fff" stroke="#333"/>
+  <text x="712" y="108" font-size="11" fill="#333">fuse</text>
+
+  <!-- fuel sender -->
+  <rect x="20" y="400" width="150" height="60" rx="6" fill="#fff" stroke="#333"/>
+  <text x="95" y="425" text-anchor="middle" font-weight="bold">Fuel tank</text>
+  <text x="95" y="443" text-anchor="middle" font-size="12">sender 0–180 Ω</text>
+  <path d="M170,430 L200,430 L200,548 L775,548 L775,414 L778,414" stroke="#555" stroke-width="1.6" fill="none" stroke-dasharray="5 4"/>
+
+  <text x="20" y="300" font-size="12" fill="#333">Solid: existing harness</text>
+  <text x="20" y="318" font-size="12" fill="#333">Dashed: added HALMET taps</text>
+  <text x="20" y="336" font-size="12" fill="#333">Colours: as on this harness;</text>
+  <text x="20" y="352" font-size="12" fill="#333">check your engine diagram.</text>
+</svg>

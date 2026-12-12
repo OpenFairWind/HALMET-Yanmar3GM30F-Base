@@ -1,30 +1,113 @@
-# HALMET Example Firmware
+# HALMET firmware for the Yanmar 3GM30F
 
-This repository provides example firmware for [HALMET: Hat Labs Marine Engine & Tank interface](https://shop.hatlabs.fi/products/halmet).
+Firmware for the [HALMET Marine Engine & Tank interface](https://shop.hatlabs.fi/products/halmet) (Hat Labs), configured for a **Yanmar 3GM30F** marine diesel with a saildrive. HALMET is wired in parallel with the existing cockpit instrument panel and publishes engine data to **Signal K** (over WiFi) and **NMEA 2000** (over CAN).
 
-To get started with the example firmware, follow the generic SensESP [Getting Started](https://signalk.org/SensESP/pages/getting_started/) instructions but use this repository instead of the SensESP Project Template.
+The firmware is built on [SensESP](https://signalk.org/SensESP/) and derives from the Hat Labs HALMET example firmware. Changes for this engine:
 
-By default, the example firmware is configured to read the engine RPM from input D1 and the fuel level from input A1. D2 is configured as a low oil pressure alarm input.
+- Engine revolutions from the tacho line on D1, using the ESP32 hardware pulse counter.
+- Fuel tank level from a resistive sender on A1.
+- Panel (ignition-switched) 12 V voltage on A2, used to detect ignition and alternator charging.
+- Saildrive seal, coolant over-temperature and low oil pressure alarms on D2, D3 and D4 (active-low).
+- Alarm gating on engine state, so a switched-off engine or a cranking engine does not raise false alarms; plus a derived not-charging alarm.
 
-To customize the software for your own purposes, edit the `src/main.cpp` file.
-Parts intended to be customized are marked with `EDIT:` comments.
+```mermaid
+flowchart LR
+  subgraph Engine["Yanmar 3GM30F + cockpit panel"]
+    T[Tacho signal]
+    P[Panel 12 V<br/>ignition-switched]
+    S1[Saildrive seal switch]
+    S2[Water temp switch]
+    S3[Oil pressure switch]
+    F[Fuel tank sender]
+  end
+  subgraph HALMET["HALMET (ESP32)"]
+    D1[D1 tacho]
+    A2[A2 voltage]
+    D2[D2 alarm]
+    D3[D3 alarm]
+    D4[D4 alarm]
+    A1[A1 sender]
+    FW[SensESP firmware<br/>engine state and alarm gating]
+  end
+  T --> D1
+  P --> A2
+  S1 --> D2
+  S2 --> D3
+  S3 --> D4
+  F --> A1
+  D1 & A2 & D2 & D3 & D4 & A1 --> FW
+  FW -- WiFi / WebSocket --> SK[(Signal K server)]
+  FW -- CAN --> N2K[[NMEA 2000 backbone]]
+  FW --> OLED[OLED display]
+```
+
+## Inputs and outputs at a glance
+
+| HALMET input | Signal | Signal K output | NMEA 2000 output |
+|---|---|---|---|
+| D1 | Tacho pulses | `propulsion.main.revolutions` (Hz) | PGN 127488 engine speed |
+| A1 | Fuel sender resistance | `tanks.fuel.main.currentLevel`, `tanks.fuel.main.senderResistance` | PGN 127505 fluid level |
+| A2 | Panel voltage | `sensors.a2.voltage`, `propulsion.main.state.ignition`, `electrical.alternators.main.charging` | PGN 127489 alternator potential |
+| D2 | Saildrive seal alarm | `propulsion.main.alarms.saildriveSeal` | PGN 127489 warning level 1 |
+| D3 | Water temperature alarm | `propulsion.main.alarms.overTemperature` | PGN 127489 over temperature |
+| D4 | Oil pressure alarm | `propulsion.main.alarms.lowOilPressure` | PGN 127489 low oil pressure |
+| D1 + A2 | Derived | `propulsion.main.state.running`, `propulsion.main.alarms.notCharging` | PGN 127489 charge indicator |
+
+Full details are in [docs/data-model.md](docs/data-model.md).
+
+## Quick start
+
+Requirements: [PlatformIO](https://platformio.org/) (CLI or the VS Code extension), Python 3, a USB cable, and a HALMET board.
+
+```bash
+git clone https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base.git
+```
+
+```bash
+cd HALMET-Yanmar3GM30F-Base && pio run -t upload
+```
+
+```bash
+pio device monitor
+```
+
+1. The first build downloads and compiles ESP-IDF; it takes several minutes.
+2. On first boot the device opens a WiFi access point named `Yanmar3GM30F`. Join it and configure your WiFi network in the web UI.
+3. Approve the device's access request in the Signal K server admin UI.
+4. Calibrate the tacho multiplier and the fuel tank curve in the web UI (see [docs/configuration-and-calibration.md](docs/configuration-and-calibration.md)).
 
 ## Building and flashing
 
-`pio run` builds the `halmet_espidf` environment, which compiles ESP-IDF from source so that `sdkconfig.defaults` takes effect. This is the build to flash: it enables the dynamic mbedTLS buffers that let the device hold a TLS connection to a Signal K server. The first build downloads ESP-IDF (several hundred megabytes) and takes several minutes; later builds are incremental.
+`pio run` builds the `halmet_espidf` environment, which compiles ESP-IDF from source so that `sdkconfig.defaults` takes effect. This is the build to flash: it enables the dynamic mbedTLS buffers that let the device hold a TLS connection to a Signal K server.
 
-The `halmet` environment (`pio run -e halmet`) uses the precompiled Arduino libraries and builds in a fraction of the time. Use it for quick compile checks only. A device flashed with it boots and joins WiFi, but the Signal K connection stays disconnected against a TLS server because `mbedtls_ssl_setup` runs out of memory.
+The `halmet` environment (`pio run -e halmet`) uses the precompiled Arduino libraries and builds much faster. Use it for compile checks only: a device flashed with it joins WiFi, but cannot open a TLS connection to Signal K because `mbedtls_ssl_setup` runs out of memory.
 
 On Windows, keep the project on a short path without spaces; the ESP-IDF build fails on long paths.
 
-Memory-tight builds can set `CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN=8192` in `sdkconfig.defaults` to free about 8 KB per TLS connection. The cost is that any inbound TLS record larger than 8 KB is rejected, which breaks the handshake against servers with long certificate chains; this example keeps the 16 KB default. After editing `sdkconfig.defaults`, delete the generated `sdkconfig.halmet_espidf` in the project root: it overrides the defaults and is regenerated on the next build.
+After editing `sdkconfig.defaults`, delete the generated `sdkconfig.halmet_espidf` in the project root. It overrides the defaults, survives `pio run -t fullclean`, and is regenerated on the next build.
 
-The tacho input uses the ESP32 pulse counter (PCNT) peripheral through `DigitalInputPcntCounter`; this example targets the original ESP32 that HALMET carries and does not build for other ESP32 variants without changes.
+The tacho input uses the ESP32 pulse counter (PCNT) peripheral, so the firmware targets the original ESP32 that HALMET carries.
 
-## Upgrading from an earlier version
+See [docs/build-and-flash.md](docs/build-and-flash.md) for pinned versions, OTA updates, memory tuning and upgrading from an Arduino build.
 
-The environment names changed meaning. `halmet` used to be the build to flash; it is now the Arduino compile-check build described above, and `halmet_espidf` is what you flash. Plain `pio run` and `pio run -t upload` pick `halmet_espidf` automatically.
+## Customizing
 
-A previously generated `sdkconfig.halmet_espidf` in the project root overrides `sdkconfig.defaults` and survives `pio run -t fullclean`. After pulling a change to `sdkconfig.defaults`, delete `sdkconfig.halmet_espidf`; it is regenerated on the next build.
+Edit [src/main.cpp](src/main.cpp). Parts intended to be changed are marked with `EDIT:` comments: hostname, NMEA 2000 product and device information, tank inputs, alarm inputs, and the engine-state thresholds. Most runtime settings (Signal K paths, tacho multiplier, tank curve, NMEA 2000 instances) can be changed in the web UI without rebuilding.
 
-A device running an earlier Arduino build needs one flash over USB before it can take the `halmet_espidf` application over the air. The partition table (`default_8MB.csv`) is unchanged, so the WiFi and Signal K settings stored on the device survive the USB flash.
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/README.md](docs/README.md) | Documentation index |
+| [docs/architecture.md](docs/architecture.md) | System and software architecture, data flow, scheduling |
+| [docs/hardware-and-wiring.md](docs/hardware-and-wiring.md) | HALMET pinout, Yanmar harness wiring, electrical levels |
+| [docs/engine-state-and-alarms.md](docs/engine-state-and-alarms.md) | Ignition, charging and running detection; alarm gating |
+| [docs/data-model.md](docs/data-model.md) | Signal K paths, NMEA 2000 PGNs, configuration paths |
+| [docs/build-and-flash.md](docs/build-and-flash.md) | Reproducible build, pinned toolchain, flashing, OTA |
+| [docs/configuration-and-calibration.md](docs/configuration-and-calibration.md) | First-boot setup, tacho and tank calibration |
+| [docs/testing-and-validation.md](docs/testing-and-validation.md) | Bench and on-engine test procedures, troubleshooting |
+| [AGENTS.md](AGENTS.md) | Guide for coding agents and contributors |
+
+## License
+
+Apache License 2.0; see [LICENSE](LICENSE). Based on the HALMET example firmware by Hat Labs.

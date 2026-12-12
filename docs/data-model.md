@@ -1,0 +1,179 @@
+# Data model
+
+This document lists every value the firmware publishes and every setting it stores. Signal K paths are defaults; most can be changed in the web UI.
+
+```mermaid
+flowchart LR
+  subgraph Measured
+    revs[revolutions]
+    res[sender resistance]
+    lvl[tank level]
+    vol[tank volume]
+    v2[A2 voltage]
+  end
+  subgraph Derived
+    ign[ignition]
+    run[running]
+    chg[charging]
+    al[4 gated alarms]
+  end
+  Measured --> SK[(Signal K)]
+  Derived --> SK
+  revs --> N488[PGN 127488]
+  v2 --> N489[PGN 127489]
+  al --> N489
+  lvl --> N505[PGN 127505]
+```
+
+## Signal K
+
+All values are sent as deltas from the source named after the hostname (`Yanmar3GM30F`).
+
+| Path | Type / unit | Update | Source | Config path for the SK path |
+|---|---|---|---|---|
+| `propulsion.main.revolutions` | number, Hz (rev/s; ×60 for rpm) | 500 ms | D1 | `/Tacho main/Revolutions SK Path` |
+| `tanks.fuel.main.senderResistance` | number, ohm | 500 ms | A1 | `/Tanks/Fuel/Resistance/SK Path` |
+| `tanks.fuel.main.currentLevel` | number, ratio 0–1 | 500 ms | A1 | `/Tanks/Fuel/Current Level SK Path` |
+| `tanks.fuel.main.currentVolume` | number, m³ | 500 ms | A1 | `/Tanks/Fuel/Current Volume SK Path` |
+| `sensors.a2.voltage` | number, V | 500 ms | A2 | — (fixed in code) |
+| `propulsion.main.state.ignition` | boolean | 500 ms | A2 | `/Engine State/Ignition SK Path` |
+| `propulsion.main.state.running` | boolean | 500 ms | A2, D1 | `/Engine State/Running SK Path` |
+| `electrical.alternators.main.charging` | boolean | 500 ms | A2 | `/Engine State/Charging SK Path` |
+| `propulsion.main.alarms.saildriveSeal` | boolean | 500 ms | D2, A2 | `/Alarm D2/SK Path` |
+| `propulsion.main.alarms.overTemperature` | boolean | 500 ms | D3, A2 | `/Alarm D3/SK Path` |
+| `propulsion.main.alarms.lowOilPressure` | boolean | 500 ms | D4, A2, D1 | `/Alarm D4/SK Path` |
+| `propulsion.main.alarms.notCharging` | boolean | 500 ms | A2, D1 | `/Engine State/Not Charging SK Path` |
+
+Booleans are `true` when the state is on or the alarm is active. The raw `alarm.D2` to `alarm.D4` outputs of the upstream example are disabled; the gated values replace them.
+
+Example delta:
+
+```json
+{
+  "context": "vessels.self",
+  "updates": [{
+    "source": { "label": "Yanmar3GM30F" },
+    "values": [
+      { "path": "propulsion.main.revolutions", "value": 31.5 },
+      { "path": "propulsion.main.state.running", "value": true },
+      { "path": "propulsion.main.alarms.lowOilPressure", "value": false }
+    ]
+  }]
+}
+```
+
+## NMEA 2000
+
+### Device identity
+
+| Field | Value |
+|---|---|
+| Model ID | `Yanmar3GM30F` |
+| Model serial code | `20231229` |
+| Product code | 104 |
+| Software / model version | `1.0.0` / `1.0.0` |
+| Unique number | Derived from the ESP32 MAC (`GetBoardSerialNumber()`) |
+| Device function / class | 140 Engine / 50 Propulsion |
+| Manufacturer code | 172 (Yanmar) |
+| Default source address | 71 |
+| Mode | Node only, forwarding disabled |
+
+### Transmitted PGNs
+
+| PGN | Name | Period | Instance | Expiry of inputs |
+|---|---|---|---|---|
+| 127488 | Engine Parameters, Rapid Update | 100 ms | engine 0 | 1 s |
+| 127489 | Engine Parameters, Dynamic | 500 ms | engine 0 | 5 s |
+| 127505 | Fluid Level | 2 500 ms | tank 0, type Fuel | 10 s |
+
+A field whose input has expired is sent as "not available". PGN 127488 and 127489 are sent even when every field is unavailable.
+
+### PGN 127488 fields
+
+| Field | Source |
+|---|---|
+| Engine speed | D1 revolutions × 60, rpm |
+| Boost pressure, tilt/trim | Not available |
+
+### PGN 127489 fields
+
+| Field | Source |
+|---|---|
+| Alternator potential | A2 voltage |
+| Discrete status 1, Over Temperature | `temperature_alarm` |
+| Discrete status 1, Low Oil Pressure | `oil_pressure_alarm` |
+| Discrete status 1, Charge Indicator | `not_charging_alarm` |
+| Discrete status 2, Warning Level 1 | `saildrive_alarm` |
+| Oil pressure / temperature, coolant temperature, fuel rate, engine hours, coolant/fuel pressure, load, torque | Not available |
+| Other status bits | Not set |
+
+### PGN 127505 fields
+
+| Field | Source |
+|---|---|
+| Instance / type | 0 / Fuel (configurable) |
+| Level | Tank level × 100, % |
+| Capacity | 200 L default (configurable) |
+
+## Configuration (web UI)
+
+Settings are stored as JSON files in the SPIFFS partition and survive reboots and OTA updates. Paths marked *restart* take effect after a reboot.
+
+```mermaid
+flowchart TB
+  root((Config))
+  root --> tacho["/Tacho main"]
+  tacho --> t1[Pin]
+  tacho --> t2[Revolution Multiplier]
+  tacho --> t3[Revolutions SK Path]
+  root --> tanks["/Tanks/Fuel"]
+  tanks --> k1[Resistance/SK Path]
+  tanks --> k2[Level Curve]
+  tanks --> k3[Current Level SK Path]
+  tanks --> k4[Total Volume]
+  tanks --> k5[Current Volume SK Path]
+  tanks --> k6[NMEA 2000]
+  root --> a2["/Voltage A2"]
+  root --> es["/Engine State"]
+  es --> e1[Ignition / Running / Charging / Not Charging SK Path]
+  root --> al["/Alarm D2, D3, D4"]
+  al --> l1[SK Path]
+  root --> n2k["/NMEA 2000"]
+  n2k --> n1[Engine 1 Rapid Update]
+  n2k --> n2[Engine 1 Dynamic]
+  n2k --> n3[Enable Watchdog]
+```
+
+| Config path | Contents | Default |
+|---|---|---|
+| `/Tacho main/Pin` | Tacho input pin | GPIO 23 |
+| `/Tacho main/Revolution Multiplier` | Revolutions per pulse | 0.01 (100 pulses/rev) |
+| `/Tanks/Fuel/Level Curve` | Piecewise linear Ω → ratio | (0 Ω, 0), (180 Ω, 1), (1000 Ω, 1) |
+| `/Tanks/Fuel/Total Volume` | Linear multiplier, ratio → m³ | 0.12 (120 L) |
+| `/Tanks/Fuel/NMEA 2000` | Tank instance, type, capacity | 0, Fuel, 200 L |
+| `/Voltage A2` | `calibration_factor` (*restart*) | 1.0 |
+| `/NMEA 2000/Engine 1 Rapid Update` | `engine_instance` | 0 |
+| `/NMEA 2000/Engine 1 Dynamic` | `engine_instance` | 0 |
+| `/NMEA 2000/Enable Watchdog` | Reboot after 2 min without received N2K messages (*restart*) | off |
+| SK path items listed above | Signal K path | as in the Signal K table |
+
+The tank volume (120 L) and the NMEA 2000 tank capacity (200 L) are independent defaults. Set both to the real capacity of your tank.
+
+## Status page
+
+| Item | Group | Meaning |
+|---|---|---|
+| NMEA 2000 Received Messages | NMEA 2000 | Messages received from the bus |
+| NMEA 2000 Transmitted Messages | NMEA 2000 | Application messages accepted by `SendMsg` (one per PGN, not per CAN frame) |
+| Largest free block (bytes) | System | Largest contiguous heap block; TLS needs a large one |
+| Main loop min free stack (bytes) | System | Stack high-water mark of the main task |
+
+## OLED display
+
+| Row | Content |
+|---|---|
+| 0 | `Host: Yanmar3GM30F` |
+| 1 | `IP: <address>` |
+| 2 | `Tank A1: <percent>` |
+| 3 | `RPM D1: <rpm>` |
+| 4 | `Alarm: <c><s><t><o>`, `*` active, `_` inactive: not charging, saildrive, temperature, oil |

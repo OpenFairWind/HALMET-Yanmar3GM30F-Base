@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" viewBox="0 0 900 260" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <rect width="900" height="260" fill="#ffffff"/>
+  <text x="450" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#222">8 MB flash layout (default_8MB.csv)</text>
+  <!-- 0x800000 bytes mapped to x 40..860 (820 px); 1 px = 10230 bytes -->
+  <!-- boot+table 0x0..0x9000: 36864 B -> 3.6 px, draw min 8 px -->
+  <g stroke="#333" stroke-width="1">
+    <rect x="40" y="60" width="8" height="70" fill="#bbbbbb"/>
+    <rect x="48" y="60" width="4" height="70" fill="#8fbcd4"/>
+    <rect x="52" y="60" width="4" height="70" fill="#f4c27a"/>
+    <rect x="56" y="60" width="334" height="70" fill="#cfe0f5"/>
+    <rect x="390" y="60" width="334" height="70" fill="#d8ecd9"/>
+    <rect x="724" y="60" width="128" height="70" fill="#f1e8f8"/>
+    <rect x="852" y="60" width="8" height="70" fill="#f6d0cc"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="223" y="92" font-weight="bold">app0 (ota_0)</text>
+    <text x="223" y="112" font-size="12">0x10000, 3.2 MB</text>
+    <text x="557" y="92" font-weight="bold">app1 (ota_1)</text>
+    <text x="557" y="112" font-size="12">0x340000, 3.2 MB</text>
+    <text x="788" y="92" font-weight="bold">spiffs</text>
+    <text x="788" y="112" font-size="12">0x670000, 1.5 MB</text>
+  </g>
+  <!-- callouts for small partitions -->
+  <g font-size="11" fill="#333" stroke="none">
+    <text x="40" y="160">bootloader + partition table (0x0–0x9000)</text>
+    <text x="40" y="178">nvs 0x9000, 20 KB: WiFi driver data, PHY calibration</text>
+    <text x="40" y="196">otadata 0xE000, 8 KB: selects the boot slot</text>
+    <text x="560" y="160" text-anchor="start">coredump 0x7F0000, 64 KB (red, far right)</text>
+    <text x="560" y="178">spiffs: SensESP configuration JSON,</text>
+    <text x="560" y="196">WiFi and Signal K settings</text>
+  </g>
+  <g stroke="#555" fill="none">
+    <path d="M44,130 L44,148"/>
+    <path d="M856,130 L856,148 L800,148"/>
+  </g>
+  <text x="450" y="235" text-anchor="middle" font-size="12" fill="#555">OTA writes the inactive app slot and flips otadata; spiffs is not touched, so settings survive updates.</text>
+</svg>

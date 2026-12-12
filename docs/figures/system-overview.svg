@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="960" height="440" fill="#ffffff"/>
+  <text x="480" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#222">HALMET Yanmar 3GM30F: system overview</text>
+
+  <!-- Engine block -->
+  <rect x="20" y="60" width="250" height="340" rx="10" fill="#fdf0e0" stroke="#c77b1c" stroke-width="2"/>
+  <text x="145" y="84" text-anchor="middle" font-weight="bold" fill="#7a4a0c">Yanmar 3GM30F + panel</text>
+  <g fill="#fff" stroke="#c77b1c">
+    <rect x="40" y="100" width="210" height="34" rx="5"/>
+    <rect x="40" y="144" width="210" height="34" rx="5"/>
+    <rect x="40" y="188" width="210" height="34" rx="5"/>
+    <rect x="40" y="232" width="210" height="34" rx="5"/>
+    <rect x="40" y="276" width="210" height="34" rx="5"/>
+    <rect x="40" y="320" width="210" height="34" rx="5"/>
+  </g>
+  <g fill="#333">
+    <text x="50" y="122">Tacho signal</text>
+    <text x="50" y="166">Saildrive seal switch</text>
+    <text x="50" y="210">Water temperature switch</text>
+    <text x="50" y="254">Oil pressure switch</text>
+    <text x="50" y="298">Panel 12 V (ignition)</text>
+    <text x="50" y="342">Fuel tank sender</text>
+  </g>
+
+  <!-- HALMET block -->
+  <rect x="340" y="60" width="280" height="340" rx="10" fill="#e6f0fb" stroke="#2a64a8" stroke-width="2"/>
+  <text x="480" y="84" text-anchor="middle" font-weight="bold" fill="#163e6e">HALMET (ESP32)</text>
+  <g fill="#fff" stroke="#2a64a8">
+    <rect x="355" y="100" width="56" height="34" rx="5"/>
+    <rect x="355" y="144" width="56" height="34" rx="5"/>
+    <rect x="355" y="188" width="56" height="34" rx="5"/>
+    <rect x="355" y="232" width="56" height="34" rx="5"/>
+    <rect x="355" y="276" width="56" height="34" rx="5"/>
+    <rect x="355" y="320" width="56" height="34" rx="5"/>
+  </g>
+  <g fill="#163e6e" font-weight="bold" text-anchor="middle">
+    <text x="383" y="122">D1</text>
+    <text x="383" y="166">D2</text>
+    <text x="383" y="210">D3</text>
+    <text x="383" y="254">D4</text>
+    <text x="383" y="298">A2</text>
+    <text x="383" y="342">A1</text>
+  </g>
+  <rect x="430" y="100" width="175" height="254" rx="8" fill="#ffffff" stroke="#2a64a8" stroke-dasharray="5 3"/>
+  <g fill="#333" text-anchor="middle">
+    <text x="517" y="130" font-weight="bold">SensESP firmware</text>
+    <text x="517" y="160">PCNT tacho</text>
+    <text x="517" y="180">ADS1115 ADC</text>
+    <text x="517" y="210">Engine state:</text>
+    <text x="517" y="228">ignition, charging,</text>
+    <text x="517" y="246">running</text>
+    <text x="517" y="276">Alarm gating</text>
+    <text x="517" y="294">(every 500 ms)</text>
+    <text x="517" y="326">Web UI :80</text>
+  </g>
+
+  <!-- links engine to halmet -->
+  <g stroke="#333" stroke-width="1.6" marker-end="url(#arr)">
+    <line x1="250" y1="117" x2="353" y2="117"/>
+    <line x1="250" y1="161" x2="353" y2="161"/>
+    <line x1="250" y1="205" x2="353" y2="205"/>
+    <line x1="250" y1="249" x2="353" y2="249"/>
+    <line x1="250" y1="293" x2="353" y2="293"/>
+    <line x1="250" y1="337" x2="353" y2="337"/>
+  </g>
+  <text x="300" y="390" text-anchor="middle" fill="#555" font-size="12">taps, in parallel</text>
+  <text x="300" y="405" text-anchor="middle" fill="#555" font-size="12">with the panel</text>
+
+  <!-- outputs -->
+  <rect x="700" y="80" width="230" height="80" rx="10" fill="#e7f6ea" stroke="#2c8a43" stroke-width="2"/>
+  <text x="815" y="110" text-anchor="middle" font-weight="bold" fill="#1d5c2c">Signal K server</text>
+  <text x="815" y="132" text-anchor="middle" fill="#333">WiFi, WebSocket (TLS)</text>
+  <text x="815" y="150" text-anchor="middle" fill="#333">propulsion.main.*, tanks.*</text>
+
+  <rect x="700" y="190" width="230" height="80" rx="10" fill="#f1e8f8" stroke="#7a3ea8" stroke-width="2"/>
+  <text x="815" y="220" text-anchor="middle" font-weight="bold" fill="#4d2270">NMEA 2000 backbone</text>
+  <text x="815" y="242" text-anchor="middle" fill="#333">CAN, node address 71</text>
+  <text x="815" y="260" text-anchor="middle" fill="#333">PGN 127488 / 127489 / 127505</text>
+
+  <rect x="700" y="300" width="230" height="70" rx="10" fill="#f3f3f3" stroke="#666" stroke-width="2"/>
+  <text x="815" y="330" text-anchor="middle" font-weight="bold" fill="#333">SSD1306 OLED (optional)</text>
+  <text x="815" y="352" text-anchor="middle" fill="#333">IP, tank, rpm, alarms</text>
+
+  <g stroke="#333" stroke-width="1.6" marker-end="url(#arr)" fill="none">
+    <path d="M605,150 C650,150 650,120 698,120"/>
+    <path d="M605,230 L698,230"/>
+    <path d="M605,320 C650,320 650,335 698,335"/>
+  </g>
+</svg>

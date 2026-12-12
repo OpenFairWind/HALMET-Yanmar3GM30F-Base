@@ -1,0 +1,150 @@
+# Testing and validation
+
+There are no automated tests in this repository (`test/` is the PlatformIO placeholder). A build is validated in three stages:
+
+```mermaid
+flowchart LR
+  B["1. Build<br/>pio run succeeds"] --> T["2. Bench test<br/>bench supply, test signal"] --> E["3. On-engine test<br/>start, run, stop cycle"]
+  T -- fail --> FIX[Fix and rebuild]
+  E -- fail --> FIX
+  FIX --> B
+```
+
+## 1. Build check
+
+```bash
+pio run
+```
+
+The build must finish without errors. Record the commit hash, `pio --version`, and the firmware SHA-256 (see [build-and-flash.md](build-and-flash.md#build-steps)).
+
+## 2. Bench test
+
+### Equipment
+
+| Item | Use |
+|---|---|
+| Adjustable bench power supply, 0–15 V | Simulates the panel 12 V on A2 |
+| Three 1 kΩ resistors | Pull-ups on D2–D4, standing in for the panel lamps |
+| Jumper wires | Short D2–D4 to GND to simulate alarms |
+| 0–220 Ω potentiometer or resistor set | Simulates the fuel sender on A1 |
+| Laptop with a browser and a Signal K server (or Signal K Data Browser) | Read outputs |
+| Optional: NMEA 2000 bench network or USB gateway | Check PGNs |
+
+### Bench setup
+
+```mermaid
+flowchart LR
+  PSU["Bench PSU +"] --> A2[A2]
+  PSU --> R2[1 kΩ] --> D2[D2]
+  PSU --> R3[1 kΩ] --> D3[D3]
+  PSU --> R4[1 kΩ] --> D4[D4]
+  GPIO33["GPIO 33<br/>380 Hz test output"] --> D1[D1]
+  POT["Potentiometer<br/>0–220 Ω"] --> A1[A1]
+  GNDPSU["Bench PSU −"] --> GND[HALMET GND]
+```
+
+The test output on GPIO 33 (`ENABLE_TEST_OUTPUT_PIN`) produces 380 Hz. With the default multiplier (0.01) that is 3.8 rev/s (228 rpm), which is *below* the 5 rev/s running threshold. To test the running state on the bench, set the tacho multiplier in the web UI to 0.02, which gives 7.6 rev/s (456 rpm). Restore the calibrated value afterwards.
+
+### Test cases
+
+Wait at least 1 s after each change (two gating cycles). "–" means `false`.
+
+| # | A2 | Tacho | D2 / D3 / D4 | Expected ignition / running / charging | Expected alarms (saildrive, temp, oil, not charging) |
+|---|---|---|---|---|---|
+| B1 | 0 V | off | open (no supply) | – / – / – | – – – – |
+| B2 | 12.0 V | off | pulled up | true / – / – | – – – – |
+| B3 | 12.0 V | off | D4 to GND | true / – / – | – – – – (oil not armed) |
+| B4 | 12.0 V | on (7.6 rev/s) | D4 to GND, first 5 s | true / true / – | – – – – |
+| B5 | 12.0 V | on | D4 to GND, after 5 s | true / true / – | – – **true** – |
+| B6 | 12.0 V | on | pulled up, after 30 s | true / true / – | – – – **true** |
+| B7 | 14.0 V | on | pulled up | true / true / true | – – – – |
+| B8 | 14.0 V | on | D3 to GND | true / true / true | – **true** – – |
+| B9 | 12.0 V | off | D2 to GND | true / – / – | **true** – – – |
+| B10 | 9.0 V, from 12 V | off | pulled up | true / – / – (hysteresis holds) | – – – – |
+| B11 | 7.5 V | off | pulled up | – / – / – | – – – – |
+| B12 | 13.2 V, from 14 V | on | pulled up | true / true / true (hysteresis holds) | – – – – |
+| B13 | 12.9 V | on | pulled up | true / true / – | after 30 s of running: not charging **true** |
+| B14 | any | — | — | Pot at 0 Ω, 90 Ω, 180 Ω | Level ≈ 0, 0.5, 1 with the default curve |
+
+### Where to look
+
+| Output | Where |
+|---|---|
+| Signal K paths | Signal K Data Browser, filter on `propulsion.main`, `electrical.alternators`, `tanks.fuel` |
+| NMEA 2000 | A gateway or analyzer: PGN 127488 every 100 ms, 127489 every 500 ms, 127505 every 2.5 s, from the device named `Yanmar3GM30F` |
+| OLED | Row 4 `Alarm:` string, `*` per active alarm |
+| Status page | `http://<device>/` → status: N2K TX count increasing; largest free block stable |
+| Serial log | `pio device monitor`: `Voltage A2: …` debug lines |
+
+## 3. On-engine test
+
+Do this with the boat secured in the marina and the cooling water supply open.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor T as Tester
+  participant E as Engine
+  participant H as HALMET outputs
+  T->>E: Key off
+  H-->>T: ignition false, all alarms false
+  T->>E: Key on (panel lamps lit)
+  H-->>T: ignition true, running false, no alarms
+  T->>E: Crank and start
+  H-->>T: running true, oil alarm stays false through start
+  Note over H: after ~5 s oil alarm armed, still false (pressure OK)
+  Note over H: within 30 s charging true
+  T->>E: Run 2 min at idle and at 2000 rpm
+  H-->>T: rpm matches reference tacho within 2 %
+  T->>E: Key off
+  H-->>T: ignition false, running false, no alarms
+```
+
+Pass criteria:
+
+- No false alarm in a complete key-on, start, run, stop, key-off cycle.
+- The rpm reading matches the reference tachometer within 2 % at idle and at cruise.
+- `charging` becomes true within 30 s of starting.
+- Pulling the alternator excitation lead (or otherwise stopping charging) raises **not charging** 30 s after start, or immediately if already past 30 s.
+- If you can safely simulate a temperature or oil-pressure alarm by grounding the sender lead with the engine running, the matching alarm appears within 1 s, and the panel lamp lights at the same time.
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Signal K stays disconnected, log shows `MBEDTLS_ERR_SSL_ALLOC_FAILED` | Flashed the `halmet` env, or a stale `sdkconfig.halmet_espidf` | Delete `sdkconfig.halmet_espidf`, `pio run -t upload` (default env) |
+| Web UI very slow on the boat network, fast on the AP | WiFi modem sleep | Make sure `WiFi.setSleep(false)` is present in `main.cpp` |
+| All alarms active with the key off | Raw outputs used instead of gated ones | Read `propulsion.main.alarms.*`, not the old `alarm.Dx` paths |
+| Oil alarm never arms | Engine never seen as running: tacho not calibrated, or A2 not on the ignition supply | Calibrate the multiplier; check A2 reads ≈12 V with key on |
+| Ignition always true | A2 wired to the battery instead of the switched panel supply | Move A2 to the ignition-switched line |
+| rpm low and jittery at high speed | Interrupt counter instead of PCNT | Keep `DigitalInputPcntCounter` in `halmet_digital.cpp` |
+| rpm wrong by a constant factor | Multiplier not calibrated | See [configuration-and-calibration.md](configuration-and-calibration.md#tacho-multiplier) |
+| N2K fields show "not available" intermittently | Gated outputs not re-emitted | Keep the 500 ms gating loop; check the event loop is not blocked |
+| Device reboots every 2 minutes | NMEA 2000 watchdog on, no traffic on the bus | Check the drop cable and bus power, or turn off the watchdog |
+| Windows build fails with path errors | Long path or spaces | Move the project to a short path such as `C:\src\halmet` |
+| No OLED output | Display absent or not at 0x3C | The firmware skips the display; check the I2C address |
+
+## Test record template
+
+Copy this into your notes for each validated build.
+
+```text
+Date:
+Tester:
+Repository commit:                   (git rev-parse HEAD)
+Working tree clean:                  yes / no
+PlatformIO Core version:
+Resolved libraries:                  (pio pkg list -e halmet_espidf)
+firmware.bin SHA-256:
+HALMET hardware revision:
+Engine / harness:                    Yanmar 3GM30F, panel type:
+Configuration backup file(s):
+Calibration:
+  Tacho multiplier:                  value, reference instrument, rpm points
+  Tank curve:                        (Ω, ratio) pairs, method
+  A2 calibration factor:             multimeter model, reading
+Bench tests B1–B14:                  pass / fail (notes)
+On-engine cycle:                     pass / fail (notes)
+Deviations from this documentation:
+```

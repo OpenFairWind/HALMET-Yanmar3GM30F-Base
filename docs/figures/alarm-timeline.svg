@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="520" viewBox="0 0 920 520" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <rect width="920" height="520" fill="#ffffff"/>
+  <text x="460" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#222">Alarm gating over a start, run and stop cycle (illustrative)</text>
+
+  <!-- shaded windows -->
+  <rect x="160" y="45" width="60" height="420" fill="#f0f0f0"/>
+  <rect x="820" y="45" width="60" height="420" fill="#f0f0f0"/>
+  <rect x="304" y="45" width="60" height="420" fill="#fff3c4"/>
+  <rect x="304" y="45" width="360" height="420" fill="none"/>
+  <text x="190" y="60" text-anchor="middle" font-size="11" fill="#555">key off</text>
+  <text x="850" y="60" text-anchor="middle" font-size="11" fill="#555">key off</text>
+  <text x="334" y="60" text-anchor="middle" font-size="11" fill="#7a6000">oil grace 5 s</text>
+
+  <!-- signal labels -->
+  <g font-size="12" fill="#222">
+    <text x="10" y="95">Ignition (A2 &gt; 10 V)</text>
+    <text x="10" y="140">Running (revs &gt; 5 rev/s)</text>
+    <text x="10" y="185">Charging (A2 &gt; 13.3 V)</text>
+    <text x="10" y="230" fill="#7a4a0c">Raw D4 low (oil switch)</text>
+    <text x="10" y="275" fill="#7a4a0c">Raw D2/D3 low</text>
+    <text x="10" y="330" font-weight="bold" fill="#c0392b">Oil alarm (gated)</text>
+    <text x="10" y="375" font-weight="bold" fill="#c0392b">Temp/seal alarm (gated)</text>
+    <text x="10" y="420" font-weight="bold" fill="#c0392b">Not-charging check</text>
+  </g>
+
+  <!-- waveforms: high = y-20 relative to base; x(t)=160+12t -->
+  <g fill="none" stroke-width="2.2">
+    <!-- ignition: 5..55 -->
+    <polyline stroke="#2a64a8" points="160,100 220,100 220,80 820,80 820,100 880,100"/>
+    <!-- running: 12..55 -->
+    <polyline stroke="#2a64a8" points="160,145 304,145 304,125 820,125 820,145 880,145"/>
+    <!-- charging: 16..55 -->
+    <polyline stroke="#2a64a8" points="160,190 352,190 352,170 820,170 820,190 880,190"/>
+    <!-- raw D4 active: 0..15, 55..60 -->
+    <polyline stroke="#c77b1c" points="160,215 340,215 340,235 820,235 820,215 880,215"/>
+    <!-- raw D2/D3 active: 0..5, 55..60 -->
+    <polyline stroke="#c77b1c" points="160,260 220,260 220,280 820,280 820,260 880,260"/>
+    <!-- gated oil: always low -->
+    <polyline stroke="#c0392b" points="160,335 880,335"/>
+    <!-- gated temp/seal: always low -->
+    <polyline stroke="#c0392b" points="160,380 880,380"/>
+  </g>
+  <!-- not-charging armed bar from 42 to 55 -->
+  <rect x="664" y="410" width="156" height="16" fill="#cfe8d4" stroke="#2c8a43"/>
+  <text x="742" y="422" text-anchor="middle" font-size="11" fill="#1d5c2c">armed (run &gt; 30 s)</text>
+  <line x1="160" y1="426" x2="664" y2="426" stroke="#999" stroke-width="1"/>
+
+  <!-- annotations -->
+  <g font-size="11" fill="#555">
+    <text x="252" y="318">raw D4 active, but not running:</text>
+    <text x="252" y="331">suppressed</text>
+    <text x="440" y="318">pressure built at t = 15 s before the grace ended</text>
+    <text x="440" y="364">raw D2/D3 low only while key off: suppressed</text>
+  </g>
+
+  <!-- time axis -->
+  <line x1="160" y1="460" x2="880" y2="460" stroke="#333" stroke-width="1.5"/>
+  <g font-size="11" fill="#333" text-anchor="middle">
+    <text x="160" y="478">0</text>
+    <text x="220" y="478">5</text>
+    <text x="304" y="478">12</text>
+    <text x="364" y="478">17</text>
+    <text x="664" y="478">42</text>
+    <text x="820" y="478">55</text>
+    <text x="880" y="478">60 s</text>
+  </g>
+  <g font-size="11" fill="#333" text-anchor="middle">
+    <text x="220" y="496">key on</text>
+    <text x="304" y="496">engine starts</text>
+    <text x="664" y="496">30 s after start</text>
+    <text x="820" y="496">key off</text>
+  </g>
+  <g stroke="#333">
+    <line x1="160" y1="460" x2="160" y2="465"/><line x1="220" y1="460" x2="220" y2="465"/>
+    <line x1="304" y1="460" x2="304" y2="465"/><line x1="364" y1="460" x2="364" y2="465"/>
+    <line x1="664" y1="460" x2="664" y2="465"/><line x1="820" y1="460" x2="820" y2="465"/>
+    <line x1="880" y1="460" x2="880" y2="465"/>
+  </g>
+  <text x="460" y="512" text-anchor="middle" font-size="11" fill="#555">Gated outputs are re-evaluated and re-emitted every 500 ms.</text>
+</svg>
