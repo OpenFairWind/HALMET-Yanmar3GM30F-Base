@@ -2,13 +2,15 @@
 
 This folder documents the HALMET firmware for the Yanmar 3GM30F well enough to rebuild the same binary, install it on the same hardware, and reproduce the same readings and alarms.
 
+To install the latest release without building it, use the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/) in Chrome or Edge over USB (see [build-and-flash.md](build-and-flash.md#web-flasher)).
+
 | # | Document | Read it to |
 |---|---|---|
 | 1 | [architecture.md](architecture.md) | Understand the system, the software data flow and the timing. |
 | 2 | [hardware-and-wiring.md](hardware-and-wiring.md) | Connect HALMET to the engine harness and know the expected signal levels. |
 | 3 | [engine-state-and-alarms.md](engine-state-and-alarms.md) | Understand how ignition, charging and running are detected and how alarms are gated. |
 | 4 | [data-model.md](data-model.md) | Find every Signal K path, NMEA 2000 PGN field and web UI configuration path. |
-| 5 | [build-and-flash.md](build-and-flash.md) | Reproduce the build with pinned versions and flash it over USB or OTA. |
+| 5 | [build-and-flash.md](build-and-flash.md) | Reproduce the build with pinned versions and flash it over USB, OTA or the [web flasher](build-and-flash.md#web-flasher). |
 | 6 | [configuration-and-calibration.md](configuration-and-calibration.md) | Set up WiFi and Signal K, and calibrate the tacho and the fuel tank. |
 | 7 | [testing-and-validation.md](testing-and-validation.md) | Verify a build on the bench and on the engine; troubleshoot. |
 
@@ -28,7 +30,7 @@ Mermaid diagrams are embedded in the Markdown files and render on GitHub.
 
 To reproduce a result from this firmware, record:
 
-- [ ] Git commit hash of this repository (`git rev-parse HEAD`).
+- [ ] Git commit hash of this repository (`git rev-parse HEAD`), or, for a device flashed from a release or the web flasher, the release tag and the SHA-256 of `firmware-merged.bin`.
 - [ ] PlatformIO Core version (`pio --version`) and the platform URL in `platformio.ini`.
 - [ ] Resolved library versions (`pio pkg list -e halmet_espidf`).
 - [ ] `dependencies.lock` unchanged (`git status`), and no stale `sdkconfig.halmet_espidf`.
