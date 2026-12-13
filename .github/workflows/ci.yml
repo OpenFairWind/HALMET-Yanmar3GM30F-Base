@@ -28,7 +28,7 @@ jobs:
     name: Invariants and format
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -57,7 +57,7 @@ jobs:
 
       # Pinned so that CI and contributors format the same way. The PyPI
       # wheel also provides git-clang-format.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install clang-format
@@ -94,16 +94,16 @@ jobs:
       matrix:
         env: [halmet_espidf, halmet]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       # The platform, toolchain and ESP-IDF are large and slow to download.
       # They are keyed on the files that pin them.
       - name: Cache PlatformIO packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.platformio
           key: pio-${{ runner.os }}-${{ matrix.env }}-${{ hashFiles('platformio.ini', 'dependencies.lock', 'src/idf_component.yml') }}
@@ -133,7 +133,7 @@ jobs:
 
       - name: Upload binaries
         if: matrix.env == 'halmet_espidf'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firmware-halmet_espidf-${{ github.sha }}
           path: dist/
@@ -147,7 +147,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: firmware-halmet_espidf-${{ github.sha }}
           path: dist
