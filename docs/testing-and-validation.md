@@ -10,6 +10,8 @@ flowchart LR
   FIX --> B
 ```
 
+To validate a published release instead of your own build, install it with the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/), skip the build check, and start at the bench test. Release builds keep the GPIO 33 test output on, so the bench cases run unchanged.
+
 ## 1. Build check
 
 ```bash
@@ -17,6 +19,8 @@ pio run
 ```
 
 The build must finish without errors. Record the commit hash, `pio --version`, and the firmware SHA-256 (see [build-and-flash.md](build-and-flash.md#build-steps)).
+
+For a release installed from the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/), record instead the release tag and the SHA-256 of `firmware-merged.bin`; the flasher page shows both.
 
 ## 2. Bench test
 
@@ -147,11 +151,13 @@ Copy this into your notes for each validated build.
 ```text
 Date:
 Tester:
-Repository commit:                   (git rev-parse HEAD)
+Installed from:                      own build / release via web flasher / release via esptool
+Release tag:                         (releases only)
+Repository commit:                   (git rev-parse HEAD; own builds only)
 Working tree clean:                  yes / no
 PlatformIO Core version:
 Resolved libraries:                  (pio pkg list -e halmet_espidf)
-firmware.bin SHA-256:
+firmware SHA-256:                    (firmware.bin for own builds, firmware-merged.bin for releases)
 HALMET hardware revision:
 Engine / harness:                    Yanmar 3GM30F, panel type:
 Configuration backup file(s):
