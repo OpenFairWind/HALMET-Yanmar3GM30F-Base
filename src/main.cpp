@@ -443,7 +443,8 @@ void setup() {
   // Ignition-switched panel supply = engine alternator potential
   // (same value as PGN 127489 "alternator potential").
   auto a2_sk_output = new SKOutputFloat(
-      "propulsion.main.alternatorVoltage", "/Engine State/Panel Voltage SK Path",
+      "propulsion.main.alternatorVoltage",
+      "/Engine State/Panel Voltage SK Path",
       new SKMetadata("V", "Alternator voltage",
                      "Ignition-switched panel supply: 0 V key off, "
                      "~12 V key on, ~14 V charging"));
