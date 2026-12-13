@@ -429,23 +429,19 @@ void setup() {
   a2_voltage->connect_to(new LambdaConsumer<float>(
       [](float value) { debugD("Voltage A2: %f", value); }));
 
-  // If you want to output something else than the voltage value,
-  // you can insert a suitable transform here.
-  // For example, to convert the voltage to a distance with a conversion
-  // factor of 0.17 m/V, you could use the following code:
-  // auto a2_distance = new Linear(0.17, 0.0);
-  // a2_voltage->connect_to(a2_distance);
 
 #ifdef ENABLE_SIGNALK
-  // Publish the raw voltage to Signal K. SKMetadata tells Signal K clients the
-  // unit ("V") and a human-readable name, so they can display it properly.
-  a2_voltage->connect_to(
-      new SKOutputFloat("sensors.a2.voltage", "Analog Voltage A2",
-                        new SKMetadata("V", "Analog Voltage A2")));
-  // Example of how to output the distance value to Signal K.
-  // a2_distance->connect_to(
-  //     new SKOutputFloat("sensors.a2.distance", "Analog Distance A2",
-  //                       new SKMetadata("m", "Analog Distance A2")));
+  // Ignition-switched panel supply = engine alternator potential
+  // (same value as PGN 127489 "alternator potential").
+  auto a2_sk_output = new SKOutputFloat(
+      "propulsion.main.alternatorVoltage", "/Engine State/Panel Voltage SK Path",
+      new SKMetadata("V", "Alternator voltage",
+                     "Ignition-switched panel supply: 0 V key off, "
+                     "~12 V key on, ~14 V charging"));
+  ConfigItem(a2_sk_output)
+      ->set_title("Panel Voltage Signal K Path")
+      ->set_sort_order(3020);
+  a2_voltage->connect_to(a2_sk_output);
 #endif
 
   ///////////////////////////////////////////////////////////////////

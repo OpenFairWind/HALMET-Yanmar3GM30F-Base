@@ -47,7 +47,7 @@ flowchart LR
 |---|---|---|---|
 | D1 | Tacho pulses | `propulsion.main.revolutions` (Hz) | PGN 127488 engine speed |
 | A1 | Fuel sender resistance | `tanks.fuel.main.currentLevel`, `tanks.fuel.main.senderResistance` | PGN 127505 fluid level |
-| A2 | Panel voltage | `sensors.a2.voltage`, `propulsion.main.state.ignition`, `electrical.alternators.main.charging` | PGN 127489 alternator potential |
+| A2 | Panel voltage | `propulsion.main.alternatorVoltage`, `propulsion.main.state.ignition`, `electrical.alternators.main.charging` | PGN 127489 alternator potential |
 | D2 | Saildrive seal alarm | `propulsion.main.alarms.saildriveSeal` | PGN 127489 warning level 1 |
 | D3 | Water temperature alarm | `propulsion.main.alarms.overTemperature` | PGN 127489 over temperature |
 | D4 | Oil pressure alarm | `propulsion.main.alarms.lowOilPressure` | PGN 127489 low oil pressure |

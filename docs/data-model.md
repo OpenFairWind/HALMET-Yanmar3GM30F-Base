@@ -35,7 +35,7 @@ All values are sent as deltas from the source named after the hostname (`Yanmar3
 | `tanks.fuel.main.senderResistance` | number, ohm | 500 ms | A1 | `/Tanks/Fuel/Resistance/SK Path` |
 | `tanks.fuel.main.currentLevel` | number, ratio 0–1 | 500 ms | A1 | `/Tanks/Fuel/Current Level SK Path` |
 | `tanks.fuel.main.currentVolume` | number, m³ | 500 ms | A1 | `/Tanks/Fuel/Current Volume SK Path` |
-| `sensors.a2.voltage` | number, V | 500 ms | A2 | — (fixed in code) |
+| `propulsion.main.alternatorVoltage` | number, V | 500 ms | A2 | `/Engine State/Panel Voltage SK Path` |
 | `propulsion.main.state.ignition` | boolean | 500 ms | A2 | `/Engine State/Ignition SK Path` |
 | `propulsion.main.state.running` | boolean | 500 ms | A2, D1 | `/Engine State/Running SK Path` |
 | `electrical.alternators.main.charging` | boolean | 500 ms | A2 | `/Engine State/Charging SK Path` |
@@ -136,6 +136,7 @@ flowchart TB
   root --> a2["/Voltage A2"]
   root --> es["/Engine State"]
   es --> e1[Ignition / Running / Charging / Not Charging SK Path]
+  es --> e2[Panel Voltage SK Path]
   root --> al["/Alarm D2, D3, D4"]
   al --> l1[SK Path]
   root --> n2k["/NMEA 2000"]

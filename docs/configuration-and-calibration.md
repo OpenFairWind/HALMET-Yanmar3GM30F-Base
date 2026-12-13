@@ -89,7 +89,7 @@ The two are separate settings with different defaults (120 L and 200 L). Set bot
 ## A2 voltage calibration
 
 1. With the key on and the engine stopped, measure the panel voltage at the A2 terminal with a multimeter.
-2. Compare it with `sensors.a2.voltage`.
+2. Compare it with `propulsion.main.alternatorVoltage`.
 3. Set **Analog Voltage A2 → Calibration factor** to `multimeter_reading / displayed_reading × current_factor`. The device restarts to apply it.
 
 A wrong calibration shifts the ignition and charging thresholds. A 5 % error moves the 13.3 V charging threshold by about 0.7 V.
