@@ -163,7 +163,7 @@ This version replaces the raw `alarm.D2` to `alarm.D4` Signal K outputs with gat
 | Invariants and format | Fails if an [AGENTS.md](../AGENTS.md) invariant that a compile cannot catch is missing (96-frame N2K buffer, PCNT tacho, 500 ms re-emit loop, `WiFi.setSleep(false)`, `halmet_espidf` as default env, no generated files tracked). Checks that the C++ lines *changed* by the push or pull request are formatted with clang-format 23.1.5; existing code is not reformatted. |
 | Build halmet_espidf | The build to flash. Uploads `firmware.bin`, `bootloader.bin`, `partitions.bin`, `firmware.elf`, `firmware-merged.bin` and `SHA256SUMS` as a workflow artifact. |
 | Build halmet | Compile check of the Arduino-only environment. Its output is not kept. |
-| Release | Only for a tag `v*`: publishes the `halmet_espidf` files as a GitHub release, with notes generated from the commits, then starts the web flasher deploy. |
+| Release | Only for a tag `v*`: publishes the `halmet_espidf` files as a GitHub release. The notes start with the install section in [`.github/release-notes-header.md`](../.github/release-notes-header.md) (web flasher link, esptool, OTA), followed by notes generated from the commits; then starts the web flasher deploy. |
 
 PlatformIO packages (platform, toolchain, ESP-IDF) are cached, keyed on `platformio.ini`, `dependencies.lock` and `src/idf_component.yml`. The first run, and the first after changing one of those files, takes several minutes longer.
 
