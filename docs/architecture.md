@@ -76,8 +76,9 @@ flowchart LR
   A1in --> RES["R = 10.09 · V / 10 mA"] --> CURVE["CurveInterpolator<br/>Ω → ratio"] --> LEVEL(["tank level, ratio"])
   A2in --> VOLT(["A2 volts"])
 
-  VOLT --> HYS["Hysteresis<br/>ignition_on, charging"]
-  REVS --> RUN["running_since"]
+  VOLT --> HYS["Hysteresis<br/>ignition_on, charging,<br/>alternator_output"]
+  REVS --> RUN["tacho_turning"]
+  RAW -. "D4 HIGH: oil pressure present" .-> GATE
   D2in --> RAW["raw alarms<br/>(pin LOW = alarm)"]
   D3in --> RAW
   D4in --> RAW
@@ -133,7 +134,8 @@ sequenceDiagram
   participant N2K as N2K Dynamic sender
   participant SK as Signal K output
   HW->>ST: A2 volts, revolutions, raw alarm levels
-  ST->>ST: update ignition_on, charging, running_since
+  ST->>ST: update ignition_on, charging, alternator_output, tacho_turning
+  G->>G: running = ignition AND (tacho OR alternator OR oil pressure), update running_since, no_tacho_since
   G->>ST: read state
   G->>OUT: set(ignition, running, charging, alarms)
   OUT->>SK: delta (on every set)

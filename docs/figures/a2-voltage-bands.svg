@@ -41,6 +41,7 @@
   <text x="370" y="175" text-anchor="middle">NOT CHARGING (A2 &lt; 13.0 V)</text>
   <text x="740" y="175" text-anchor="middle">CHARGING</text>
   <text x="740" y="205" text-anchor="middle" font-size="11">(A2 &gt; 13.3 V)</text>
+  <text x="740" y="219" text-anchor="middle" font-size="11">&gt; 13.8 V: alternator output, running</text>
 
   <!-- threshold lines -->
   <g stroke="#c0392b" stroke-dasharray="4 3" stroke-width="1.5">

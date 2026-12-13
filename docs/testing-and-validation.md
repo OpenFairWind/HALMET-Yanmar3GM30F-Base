@@ -50,21 +50,28 @@ The test output on GPIO 33 (`ENABLE_TEST_OUTPUT_PIN`) produces 380 Hz. With the 
 
 Wait at least 1 s after each change (two gating cycles). "–" means `false`.
 
+D4 is the oil pressure switch: D4 pulled up (HIGH) with the key on means "oil pressure present", which the firmware takes as a sign of a running engine. Cases that simulate a stopped engine therefore ground D4, as the closed oil switch does on the boat.
+
 | # | A2 | Tacho | D2 / D3 / D4 | Expected ignition / running / charging | Expected alarms (saildrive, temp, oil, not charging) |
 |---|---|---|---|---|---|
 | B1 | 0 V | off | open (no supply) | – / – / – | – – – – |
-| B2 | 12.0 V | off | pulled up | true / – / – | – – – – |
+| B2 | 12.0 V | off | D2, D3 pulled up, D4 to GND | true / – / – | – – – – (key on, engine stopped) |
 | B3 | 12.0 V | off | D4 to GND | true / – / – | – – – – (oil not armed) |
 | B4 | 12.0 V | on (7.6 rev/s) | D4 to GND, first 5 s | true / true / – | – – – – |
 | B5 | 12.0 V | on | D4 to GND, after 5 s | true / true / – | – – **true** – |
 | B6 | 12.0 V | on | pulled up, after 30 s | true / true / – | – – – **true** |
 | B7 | 14.0 V | on | pulled up | true / true / true | – – – – |
 | B8 | 14.0 V | on | D3 to GND | true / true / true | – **true** – – |
-| B9 | 12.0 V | off | D2 to GND | true / – / – | **true** – – – |
-| B10 | 9.0 V, from 12 V | off | pulled up | true / – / – (hysteresis holds) | – – – – |
+| B9 | 12.0 V | off | D2 to GND, D4 to GND | true / – / – | **true** – – – |
+| B10 | 9.0 V, from 12 V | off | D4 to GND | true / – / – (hysteresis holds) | – – – – |
 | B11 | 7.5 V | off | pulled up | – / – / – | – – – – |
 | B12 | 13.2 V, from 14 V | on | pulled up | true / true / true (hysteresis holds) | – – – – |
 | B13 | 12.9 V | on | pulled up | true / true / – | after 30 s of running: not charging **true** |
+| B13a | 14.0 V | off | D4 to GND, first 10 s | true / true / true (alternator fallback) | – – – – (tacho loss not yet confirmed) |
+| B13b | 14.0 V | off | D4 to GND, after 10 s | true / true / true | – – **true** – (tacho failure does not hide low oil pressure) |
+| B13c | 14.0 V → 13.0 V within 5 s | on → off | D4 to GND when tacho stops | true / true → – / true → – | – – – – (normal stop, key on: no false oil alarm) |
+| B13d | 12.0 V | off | pulled up, after 30 s | true / true (oil pressure) / – | – – – **true** (tacho and alternator failed) |
+| B13e | 13.7 V, from 14 V | off | pulled up | true / true / true | – – – – (13.6–13.8 V hysteresis holds alternator output) |
 | B14 | any | — | — | Pot at 0 Ω, 90 Ω, 180 Ω | Level ≈ 0, 0.5, 1 with the default curve |
 
 ### Where to look
@@ -97,6 +104,8 @@ sequenceDiagram
   Note over H: within 30 s charging true
   T->>E: Run 2 min at idle and at 2000 rpm
   H-->>T: rpm matches reference tacho within 2 %
+  T->>E: Stop the engine, leave the key on for 30 s
+  H-->>T: A2 below 13.6 V within 10 s, running false, no oil pressure alarm
   T->>E: Key off
   H-->>T: ignition false, running false, no alarms
 ```
@@ -105,7 +114,9 @@ Pass criteria:
 
 - No false alarm in a complete key-on, start, run, stop, key-off cycle.
 - The rpm reading matches the reference tachometer within 2 % at idle and at cruise.
-- `charging` becomes true within 30 s of starting.
+- `charging` becomes true within 30 s of starting, and A2 (`propulsion.main.alternatorVoltage`, or the `Voltage A2` serial log) reads above 13.8 V at idle. If it does not, lower `kAlternatorOnVoltage`/`kAlternatorOffVoltage`.
+- After stopping the engine with the key on, A2 falls below 13.6 V within 10 s and no oil pressure alarm appears. If A2 falls more slowly, raise `kTachoLossDelayMs` and repeat.
+- With the tacho lead disconnected and the engine running, `running` stays true (alternator and oil pressure signs). Grounding the oil sender lead then raises **low oil pressure**, at the latest 10 s after the tacho was disconnected.
 - Pulling the alternator excitation lead (or otherwise stopping charging) raises **not charging** 30 s after start, or immediately if already past 30 s.
 - If you can safely simulate a temperature or oil-pressure alarm by grounding the sender lead with the engine running, the matching alarm appears within 1 s, and the panel lamp lights at the same time.
 
@@ -116,7 +127,9 @@ Pass criteria:
 | Signal K stays disconnected, log shows `MBEDTLS_ERR_SSL_ALLOC_FAILED` | Flashed the `halmet` env, or a stale `sdkconfig.halmet_espidf` | Delete `sdkconfig.halmet_espidf`, `pio run -t upload` (default env) |
 | Web UI very slow on the boat network, fast on the AP | WiFi modem sleep | Make sure `WiFi.setSleep(false)` is present in `main.cpp` |
 | All alarms active with the key off | Raw outputs used instead of gated ones | Read `propulsion.main.alarms.*`, not the old `alarm.Dx` paths |
-| Oil alarm never arms | Engine never seen as running: tacho not calibrated, or A2 not on the ignition supply | Calibrate the multiplier; check A2 reads ≈12 V with key on |
+| Oil alarm never arms | No proof the engine turns: tacho not calibrated and A2 below 13.8 V while running, or A2 not on the ignition supply | Calibrate the multiplier; check A2 reads ≈12 V with key on and > 13.8 V while running |
+| Oil alarm about 10 s after stopping, key still on | A2 held above 13.8 V by a charger, or falling slower than `kTachoLossDelayMs` | Turn the key off after stopping; otherwise raise `kTachoLossDelayMs`. See [engine-state-and-alarms.md](engine-state-and-alarms.md#limitations) |
+| Not-charging alarm with key on, engine stopped | D4 reads HIGH with the engine stopped: broken D4 tap | Check the D4 tap; with the key on and the engine stopped, D4 must read LOW |
 | Tank always empty | CCS jumper missing on A1 | Fit the CCS jumper on A1, see [hardware-and-wiring.md](hardware-and-wiring.md#analog-inputs-ads1115) |
 | A2 voltage wrong or offset | CCS jumper fitted on A2 | Remove the CCS jumper from A2 |
 | Ignition always true | A2 wired to the battery instead of the switched panel supply | Move A2 to the ignition-switched line |

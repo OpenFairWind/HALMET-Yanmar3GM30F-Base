@@ -37,7 +37,7 @@ All values are sent as deltas from the source named after the hostname (`Yanmar3
 | `tanks.fuel.main.currentVolume` | number, m³ | 500 ms | A1 | `/Tanks/Fuel/Current Volume SK Path` |
 | `propulsion.main.alternatorVoltage` | number, V | 500 ms | A2 | `/Engine State/Panel Voltage SK Path` |
 | `propulsion.main.state.ignition` | boolean | 500 ms | A2 | `/Engine State/Ignition SK Path` |
-| `propulsion.main.state.running` | boolean | 500 ms | A2, D1 | `/Engine State/Running SK Path` |
+| `propulsion.main.state.running` | boolean | 500 ms | A2, D1, D4 | `/Engine State/Running SK Path` |
 | `electrical.alternators.main.charging` | boolean | 500 ms | A2 | `/Engine State/Charging SK Path` |
 | `propulsion.main.alarms.saildriveSeal` | boolean | 500 ms | D2, A2 | `/Alarm D2/SK Path` |
 | `propulsion.main.alarms.overTemperature` | boolean | 500 ms | D3, A2 | `/Alarm D3/SK Path` |

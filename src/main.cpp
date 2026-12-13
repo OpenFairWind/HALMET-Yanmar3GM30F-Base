@@ -139,6 +139,15 @@ static bool raw_oil_alarm = false;
 // Engine state derived from A2 (panel 12 V) and D1 (tacho).
 static bool ignition_on = false;
 static bool charging = false;
+// True while the tacho reads above the running threshold.
+static bool tacho_turning = false;
+// True while A2 is at alternator output level (above the plain charging
+// threshold, so battery surface charge does not count).
+static bool alternator_output = false;
+// millis() when the engine started counting as running WITHOUT the tacho
+// (forced non-zero), or 0. Used to confirm a tacho loss before the oil
+// pressure alarm trusts the alternator alone.
+static unsigned long no_tacho_since = 0;
 // millis() when the engine was first seen running (forced non-zero), or 0.
 // Storing a start time instead of a flag lets us ask "how long has the engine
 // been running?", which the oil pressure and charging delays need.
@@ -534,16 +543,35 @@ void setup() {
   // D1 tacho it decides which raw alarm inputs are meaningful.
   //
   // The section works in three steps:
-  //   1. A2 consumer: voltage -> ignition_on, charging.
-  //   2. D1 consumer: engine speed -> running_since.
-  //   3. A 500 ms timer combines states and raw alarms into gated alarms and
-  //      publishes them.
+  //   1. A2 consumer: voltage -> ignition_on, charging, alternator_output.
+  //   2. D1 consumer: engine speed -> tacho_turning.
+  //   3. A 500 ms timer decides whether the engine runs, keeps running_since,
+  //      combines states and raw alarms into gated alarms and publishes them.
+  //
+  // Running is "ignition on AND (tacho turning OR alternator output OR oil
+  // pressure present)". Each of the three only happens while the engine
+  // turns, so any one failed sensor cannot make a running engine look
+  // stopped:
+  //   - Tacho failed: alternator output keeps the oil pressure alarm armed.
+  //   - Tacho and alternator failed: oil pressure present (D4 HIGH) keeps the
+  //     engine counted as running, so the not-charging alarm still fires.
+  //
+  // Alternator output uses a higher threshold (13.8 V) than "charging"
+  // (13.3 V): after shutdown the battery surface charge can hold A2 above
+  // 13 V for minutes, but it falls below 13.6 V within seconds. And when the
+  // tacho stops while A2 is still high, the oil pressure alarm waits
+  // kTachoLossDelayMs before trusting the alternator alone. A real stop
+  // brings A2 down in that time; a failed tacho does not. Without these two
+  // measures, turning the engine off with the key on would raise a false
+  // oil pressure alarm.
   //
   // The gating rules, and the reason for each:
   //   - Saildrive seal, temperature: need ignition on, because with the key
   //     off every alarm line reads LOW.
   //   - Oil pressure: needs the engine running for 5 s, because the switch is
   //     closed (alarm) at key-on and while the engine builds up pressure.
+  //     Without the tacho, the alternator must also have kept A2 high for
+  //     10 s since the tacho stopped (see above).
   //   - Not charging: needs the engine running for 30 s, to give the
   //     alternator time to cut in.
   //
@@ -561,9 +589,19 @@ void setup() {
   const float kIgnitionOffVoltage = 8.0;   // A2 below this: key off
   const float kChargingOnVoltage = 13.3;   // A2 above this: charging
   const float kChargingOffVoltage = 13.0;  // A2 below this: not charging
-  const float kRunningRevs = 5.0;          // rev/s (300 rpm): engine running
+  // Alternator output: above the resting voltage of a charged battery, below
+  // the 14.2-14.6 V an alternator regulates to. Check A2 while running: if it
+  // reads below 13.8 V, lower these (and recheck the shutdown test).
+  const float kAlternatorOnVoltage = 13.8;   // A2 above this: alternator out
+  const float kAlternatorOffVoltage = 13.6;  // A2 below this: no output
+  const float kRunningRevs = 5.0;            // rev/s (300 rpm): engine running
   const unsigned long kOilPressureDelayMs = 5000;  // Oil alarm grace period
   const unsigned long kChargeDelayMs = 30000;      // Alternator cut-in grace
+  // How long A2 must stay at alternator level after the tacho stops before
+  // the oil alarm trusts the alternator alone. Long enough for A2 to fall
+  // after a real stop, short enough to keep the gap after a tacho failure
+  // small. Verify with the shutdown test in docs/testing-and-validation.md.
+  const unsigned long kTachoLossDelayMs = 10000;
 
   // Step 1: derive ignition and charging state from the A2 voltage.
   // "[=]" captures the constants above by value, so the lambda keeps its own
@@ -580,18 +618,16 @@ void setup() {
     } else if (v < kChargingOffVoltage) {
       charging = false;
     }
-  }));
-
-  // Step 2: remember WHEN the engine started running, or 0 if it is stopped.
-  tacho_d1_frequency->connect_to(new LambdaConsumer<float>([=](float revs) {
-    if (revs > kRunningRevs) {
-      // Record only the first moment; later readings must not reset the clock.
-      // "| 1" keeps the timestamp non-zero even if millis() is 0.
-      if (running_since == 0) running_since = millis() | 1;
-    } else {
-      running_since = 0;
+    if (v > kAlternatorOnVoltage) {
+      alternator_output = true;
+    } else if (v < kAlternatorOffVoltage) {
+      alternator_output = false;
     }
   }));
+
+  // Step 2: is the tacho showing the engine turning under its own power?
+  tacho_d1_frequency->connect_to(new LambdaConsumer<float>(
+      [=](float revs) { tacho_turning = revs > kRunningRevs; }));
 
   // Step 3: combine everything and publish, twice per second.
   //
@@ -601,15 +637,39 @@ void setup() {
   // emitted only on change, an alarm that stays active for minutes would be
   // sent once and then silently expire after 5 s.
   event_loop()->onRepeat(500, [=]() {
-    bool running = ignition_on && running_since != 0;
+    // Three independent signs of a running engine (see the section header).
+    // D4 HIGH means the oil pressure switch is open: there is pressure.
+    bool oil_pressure_present = !raw_oil_alarm;
+    bool running = ignition_on &&
+                   (tacho_turning || alternator_output || oil_pressure_present);
+    if (running) {
+      // Record only the first moment; later ticks must not reset the clock.
+      // "| 1" keeps the timestamp non-zero even if millis() is 0.
+      if (running_since == 0) running_since = millis() | 1;
+    } else {
+      running_since = 0;
+    }
+    if (running && !tacho_turning) {
+      if (no_tacho_since == 0) no_tacho_since = millis() | 1;
+    } else {
+      no_tacho_since = 0;
+    }
     // Unsigned subtraction gives the right elapsed time even when millis()
     // wraps around to 0 (after about 49.7 days of uptime).
     unsigned long run_ms = running ? millis() - running_since : 0;
+    unsigned long no_tacho_ms = no_tacho_since ? millis() - no_tacho_since : 0;
+
+    // Is there proof, other than oil pressure itself, that the engine turns?
+    // Oil pressure cannot arm its own alarm: when it drops, it stops being
+    // proof of anything.
+    bool turning_proven =
+        tacho_turning || (alternator_output && no_tacho_ms > kTachoLossDelayMs);
 
     // The gating rules described at the top of this section, as code.
     bool saildrive = ignition_on && raw_saildrive_alarm;
     bool temperature = ignition_on && raw_temperature_alarm;
-    bool oil = running && run_ms > kOilPressureDelayMs && raw_oil_alarm;
+    bool oil = running && turning_proven && run_ms > kOilPressureDelayMs &&
+               raw_oil_alarm;
     bool not_charging = running && run_ms > kChargeDelayMs && !charging;
 
     // set() notifies every connected output (Signal K and NMEA 2000).

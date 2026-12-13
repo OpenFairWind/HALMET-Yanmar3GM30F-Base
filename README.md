@@ -51,7 +51,7 @@ flowchart LR
 | D2 | Saildrive seal alarm | `propulsion.main.alarms.saildriveSeal` | PGN 127489 warning level 1 |
 | D3 | Water temperature alarm | `propulsion.main.alarms.overTemperature` | PGN 127489 over temperature |
 | D4 | Oil pressure alarm | `propulsion.main.alarms.lowOilPressure` | PGN 127489 low oil pressure |
-| D1 + A2 | Derived | `propulsion.main.state.running`, `propulsion.main.alarms.notCharging` | PGN 127489 charge indicator |
+| D1 + A2 + D4 | Derived | `propulsion.main.state.running`, `propulsion.main.alarms.notCharging` | PGN 127489 charge indicator |
 
 Full details are in [docs/data-model.md](docs/data-model.md).
 
