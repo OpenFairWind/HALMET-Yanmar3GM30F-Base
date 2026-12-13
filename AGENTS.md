@@ -4,7 +4,7 @@ Guidance for AI coding agents and human contributors working on this repository.
 
 ## What this project is
 
-ESP32 firmware for the Hat Labs HALMET board, configured for a Yanmar 3GM30F engine. It is a PlatformIO project built on SensESP 3.x (Arduino on ESP-IDF). It reads a tacho, a fuel sender, the panel voltage and three alarm switches, then publishes the results to Signal K (WiFi) and NMEA 2000 (CAN). See [README.md](README.md) and [docs/](docs/README.md).
+ESP32 firmware for the Hat Labs HALMET board, configured for a Yanmar 3GM30F engine. It is a PlatformIO project built on SensESP 3.x (Arduino on ESP-IDF). It reads a tacho, a fuel sender, the panel voltage and three alarm switches, then publishes the results to Signal K (WiFi) and NMEA 2000 (CAN). See [README.md](README.md) and [docs/](docs/README.md). Users install released binaries from the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/).
 
 ## Repository layout
 
@@ -23,7 +23,8 @@ ESP32 firmware for the Hat Labs HALMET board, configured for a Yanmar 3GM30F eng
 | `default_8MB.csv` | Partition table (two OTA slots, SPIFFS, coredump). |
 | `docs/` | Project documentation, Mermaid diagrams and SVG figures in `docs/figures/`. |
 | `.github/workflows/ci.yml` | CI: invariant and format checks, both builds; releases on `v*` tags. |
-| `web-flasher/`, `.github/workflows/pages.yml` | Browser installer (ESP Web Tools) deployed to GitHub Pages for each release. |
+| `web-flasher/`, `.github/workflows/pages.yml` | Browser installer (ESP Web Tools) deployed to GitHub Pages for each release: [https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/). |
+| `.github/release-notes-header.md` | Install section (web flasher link, esptool, OTA) prepended to every release's notes. |
 
 ## Commands
 
@@ -46,6 +47,7 @@ pio device monitor
 - `pio run` builds `halmet_espidf`. The first build downloads ESP-IDF and takes several minutes.
 - `pio run -e halmet` is a fast compile check. Never present its output as the build to flash.
 - There are no unit tests (`test/` is a placeholder). A change is verified by a successful `halmet_espidf` build (CI runs it on every push and pull request, plus the invariant and changed-line format checks), and for behaviour changes by the bench procedure in [docs/testing-and-validation.md](docs/testing-and-validation.md).
+- Releases: pushing a `v*` tag makes CI publish a GitHub release and redeploy the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/) with it. To redeploy the flasher for an existing release, run `gh workflow run pages.yml --ref main -f tag=vX.Y.Z`.
 
 ## Invariants: do not break these
 
@@ -79,9 +81,12 @@ When you change behaviour, update the matching document in the same commit:
 | Build environment, dependency, sdkconfig, partitions | `docs/build-and-flash.md`, `docs/figures/partition-map.svg`, `.github/workflows/ci.yml` (cache key, invariant checks) |
 | Web UI settings, calibration defaults | `docs/configuration-and-calibration.md` |
 | Test procedure or expected readings | `docs/testing-and-validation.md` |
+| Partitions or flash offsets, first-boot steps, release files | `web-flasher/index.html`, `.github/release-notes-header.md`, merged-image step in `.github/workflows/ci.yml` |
 
 Diagrams are Mermaid blocks (rendered by GitHub) or hand-written SVG in `docs/figures/`. Keep SVGs plain (no scripts, no external fonts) so they render on GitHub.
 
 ## Safety
 
 This firmware reports engine alarms on a boat. Do not remove or weaken an alarm path, or change gating delays, without stating the safety impact in the commit message. HALMET runs in parallel with the original panel, which stays the primary alarm indicator.
+
+A `v*` tag puts the firmware on the public web flasher, where anyone can install it in one click. Tag only after a successful `halmet_espidf` build and, for changes to inputs, engine state or alarms, the bench procedure in [docs/testing-and-validation.md](docs/testing-and-validation.md).
