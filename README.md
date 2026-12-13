@@ -90,7 +90,7 @@ After editing `sdkconfig.defaults`, delete the generated `sdkconfig.halmet_espid
 
 The tacho input uses the ESP32 pulse counter (PCNT) peripheral, so the firmware targets the original ESP32 that HALMET carries.
 
-See [docs/build-and-flash.md](docs/build-and-flash.md) for pinned versions, OTA updates, memory tuning, upgrading from an Arduino build, and the CI and release workflow. Prebuilt `halmet_espidf` binaries are attached to each [GitHub release](https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base/releases).
+See [docs/build-and-flash.md](docs/build-and-flash.md) for pinned versions, OTA updates, memory tuning, upgrading from an Arduino build, and the CI and release workflow. Prebuilt `halmet_espidf` binaries are attached to each [GitHub release](https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base/releases), and the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/) installs the latest one from Chrome or Edge over USB.
 
 ## Customizing
 

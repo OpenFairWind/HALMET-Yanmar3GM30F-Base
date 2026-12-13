@@ -1,0 +1,87 @@
+# Deploy the web flasher (web-flasher/) to GitHub Pages for one release.
+#
+# The page and the firmware must come from the same site: the browser fetches
+# the firmware, and GitHub release downloads do not allow cross-origin
+# requests. So this workflow copies firmware-merged.bin from the release into
+# the site, checks it against the release's SHA256SUMS, and writes the
+# ESP Web Tools manifest.
+#
+# Runs:
+# - from the release job in ci.yml after each v* release (dispatched on main,
+#   so the default github-pages environment rules accept it);
+# - by hand: Actions -> Web flasher -> Run workflow (empty tag = latest).
+
+name: Web flasher
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (empty: latest release)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Assemble site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          repo="${{ github.repository }}"
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release view --repo "$repo" --json tagName --jq .tagName)
+          fi
+          echo "Publishing $TAG"
+          mkdir -p _site
+          cp web-flasher/index.html _site/
+          gh release download "$TAG" --repo "$repo" -D _site \
+            -p firmware-merged.bin -p SHA256SUMS
+          (cd _site && grep ' firmware-merged.bin$' SHA256SUMS | sha256sum -c -)
+          sha=$(sha256sum _site/firmware-merged.bin | cut -d' ' -f1)
+          url=$(gh release view "$TAG" --repo "$repo" --json url --jq .url)
+          # ESP Web Tools manifest. new_install_prompt_erase lets the user keep
+          # the stored settings on an update. release_url and sha256 are only
+          # read by index.html; ESP Web Tools ignores them.
+          jq -n --arg v "$TAG" --arg url "$url" --arg sha "$sha" '{
+            name: "HALMET Yanmar 3GM30F",
+            version: $v,
+            new_install_prompt_erase: true,
+            release_url: $url,
+            sha256: $sha,
+            builds: [{
+              chipFamily: "ESP32",
+              parts: [{ path: "firmware-merged.bin", offset: 0 }]
+            }]
+          }' > _site/manifest.json
+          cat _site/manifest.json
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HALMET Yanmar 3GM30F – Web installer</title>
+  <meta name="description" content="Flash the HALMET Yanmar 3GM30F firmware from the browser over USB.">
+  <!-- ESP Web Tools, pinned to an exact version. The deploy workflow serves
+       manifest.json and firmware-merged.bin from this same site, because the
+       browser must fetch the firmware without cross-origin restrictions. -->
+  <script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1d2330;
+      --muted: #5b6475;
+      --line: #dde1e8;
+      --accent: #0b5cad;
+      --accent-text: #ffffff;
+      --warn-bg: #fff6e0;
+      --warn-line: #e5b54a;
+      --code-bg: #eef0f4;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151b;
+        --card: #1b2029;
+        --text: #e6e9ef;
+        --muted: #a0a8b8;
+        --line: #2d3442;
+        --accent: #5aa2ec;
+        --accent-text: #0b1422;
+        --warn-bg: #2b2513;
+        --warn-line: #8a6d1f;
+        --code-bg: #232937;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 40px 20px 64px; }
+    h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 4px; }
+    h2 { font-size: 1.15rem; margin: 0 0 12px; }
+    p, ol, ul { margin: 0 0 12px; }
+    li { margin-bottom: 6px; }
+    a { color: var(--accent); }
+    code {
+      background: var(--code-bg);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .subtitle { color: var(--muted); margin-bottom: 28px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+    .install { text-align: center; padding: 28px 22px; }
+    .version { color: var(--muted); margin-bottom: 18px; }
+    .version strong { color: var(--text); }
+    esp-web-install-button button[slot="activate"] {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 28px;
+      font: 600 1rem system-ui, sans-serif;
+      cursor: pointer;
+    }
+    esp-web-install-button button[slot="activate"]:hover { filter: brightness(1.08); }
+    .notice {
+      border: 1px solid var(--warn-line);
+      background: var(--warn-bg);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 0 auto;
+      max-width: 520px;
+      text-align: left;
+    }
+    .safety { border-color: var(--warn-line); background: var(--warn-bg); }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 8px; }
+    th, td { text-align: left; padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+    th { font-weight: 600; }
+    footer { color: var(--muted); font-size: 0.9rem; text-align: center; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>HALMET firmware for the Yanmar 3GM30F</h1>
+  <p class="subtitle">Install the firmware on a Hat Labs HALMET from this page, over USB.</p>
+
+  <section class="card install" aria-labelledby="install-title">
+    <h2 id="install-title">Install</h2>
+    <p class="version" id="version">Loading release information…</p>
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate">Connect and install</button>
+      <div slot="unsupported" class="notice">
+        This browser cannot talk to USB serial devices. Open this page in
+        <strong>Chrome</strong> or <strong>Edge</strong> on a desktop computer.
+      </div>
+      <div slot="not-allowed" class="notice">
+        The browser only allows USB serial access on a secure page. Open this
+        page over <code>https://</code>.
+      </div>
+    </esp-web-install-button>
+  </section>
+
+  <section class="card" aria-labelledby="before-title">
+    <h2 id="before-title">Before you start</h2>
+    <ul>
+      <li>Use Chrome or Edge on Windows, macOS, Linux or ChromeOS. Phones and Safari or Firefox cannot flash.</li>
+      <li>Connect HALMET to the computer with a USB <em>data</em> cable. Charge-only cables show no port.</li>
+      <li>If no serial port appears after you click the button, install the USB-to-serial driver for your operating system and reconnect.</li>
+      <li>Close any other program using the port, such as <code>pio device monitor</code> or the Arduino serial monitor.</li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="erase-title">
+    <h2 id="erase-title">Erase or keep the settings</h2>
+    <p>Before writing, the installer asks whether to erase the device.</p>
+    <table>
+      <tr><th>Choice</th><th>Use it for</th><th>What happens</th></tr>
+      <tr>
+        <td><strong>Do not erase</strong></td>
+        <td>Updating this firmware</td>
+        <td>WiFi, Signal K access token, tacho multiplier, tank curve and A2 calibration are kept.</td>
+      </tr>
+      <tr>
+        <td><strong>Erase</strong></td>
+        <td>A new board, or a board running other firmware</td>
+        <td>All stored settings are deleted. Set up WiFi, Signal K and the calibrations again.</td>
+      </tr>
+    </table>
+  </section>
+
+  <section class="card" aria-labelledby="after-title">
+    <h2 id="after-title">After installing</h2>
+    <ol>
+      <li>On first boot (or after erasing) HALMET opens a WiFi access point named <code>Yanmar3GM30F</code>.</li>
+      <li>Join it and open <code>http://192.168.4.1</code> to enter your boat WiFi credentials.</li>
+      <li>Approve the device's access request in the Signal K admin UI.</li>
+      <li>Calibrate the tacho multiplier and the fuel tank curve.</li>
+    </ol>
+    <p>Full steps: <a href="https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base/blob/main/docs/configuration-and-calibration.md">configuration and calibration</a>.</p>
+  </section>
+
+  <section class="card safety" aria-labelledby="safety-title">
+    <h2 id="safety-title">Safety</h2>
+    <p>HALMET runs in parallel with the original engine panel, which stays the primary alarm indicator. Before relying on HALMET's alarms, run the bench and on-engine checks in
+      <a href="https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base/blob/main/docs/testing-and-validation.md">testing and validation</a>.</p>
+  </section>
+
+  <section class="card" aria-labelledby="files-title">
+    <h2 id="files-title">Other ways to flash</h2>
+    <p>The installer writes <code>firmware-merged.bin</code> at offset <code>0x0</code>. To flash it without a browser:</p>
+    <p><code>esptool.py --chip esp32 write_flash 0x0 firmware-merged.bin</code></p>
+    <p id="files">All files and SHA-256 sums are on the <a href="https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base/releases">releases page</a>.</p>
+  </section>
+
+  <footer>
+    <a href="https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base">Source on GitHub</a>
+    · Installer by <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>
+  </footer>
+</main>
+<script>
+  // Show the version that manifest.json (written by the deploy workflow)
+  // points to, with links to its release and its checksum.
+  fetch("manifest.json")
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((m) => {
+      const el = document.getElementById("version");
+      el.textContent = "";
+      el.append("Version ");
+      const strong = document.createElement("strong");
+      strong.textContent = m.version;
+      el.append(strong);
+      if (m.release_url) {
+        el.append(" · ");
+        const a = document.createElement("a");
+        a.href = m.release_url;
+        a.textContent = "release notes";
+        el.append(a);
+      }
+      if (m.sha256) {
+        const sum = document.createElement("div");
+        sum.style.fontSize = "0.85rem";
+        sum.style.wordBreak = "break-all";
+        sum.append("SHA-256 of firmware-merged.bin: ");
+        const code = document.createElement("code");
+        code.textContent = m.sha256;
+        sum.append(code);
+        el.append(sum);
+      }
+    })
+    .catch(() => {
+      document.getElementById("version").textContent =
+        "Release information is not available.";
+    });
+</script>
+</body>
+</html>

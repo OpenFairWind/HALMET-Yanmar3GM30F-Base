@@ -5,7 +5,8 @@
 #   halmet_espidf binaries as a workflow artifact.
 # - A tag v* (for example v1.2.0): additionally publish a GitHub release with
 #   the halmet_espidf binaries. Only halmet_espidf is released: it is the only
-#   build with CONFIG_MBEDTLS_DYNAMIC_BUFFER (AGENTS.md invariant 1).
+#   build with CONFIG_MBEDTLS_DYNAMIC_BUFFER (AGENTS.md invariant 1). Then
+#   start pages.yml to put the new release on the web flasher.
 
 name: CI
 
@@ -146,6 +147,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write  # to start the web flasher deploy
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -161,3 +163,13 @@ jobs:
             --title "${{ github.ref_name }}" \
             --generate-notes \
             --verify-tag
+
+      # Started with workflow_dispatch on main rather than called from here:
+      # the github-pages environment only accepts deployments from main, and
+      # this run is on the tag.
+      - name: Update the web flasher
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run pages.yml --repo "${{ github.repository }}" \
+            --ref main -f tag="${{ github.ref_name }}"

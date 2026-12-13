@@ -23,6 +23,7 @@ ESP32 firmware for the Hat Labs HALMET board, configured for a Yanmar 3GM30F eng
 | `default_8MB.csv` | Partition table (two OTA slots, SPIFFS, coredump). |
 | `docs/` | Project documentation, Mermaid diagrams and SVG figures in `docs/figures/`. |
 | `.github/workflows/ci.yml` | CI: invariant and format checks, both builds; releases on `v*` tags. |
+| `web-flasher/`, `.github/workflows/pages.yml` | Browser installer (ESP Web Tools) deployed to GitHub Pages for each release. |
 
 ## Commands
 

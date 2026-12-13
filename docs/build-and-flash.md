@@ -163,7 +163,7 @@ This version replaces the raw `alarm.D2` to `alarm.D4` Signal K outputs with gat
 | Invariants and format | Fails if an [AGENTS.md](../AGENTS.md) invariant that a compile cannot catch is missing (96-frame N2K buffer, PCNT tacho, 500 ms re-emit loop, `WiFi.setSleep(false)`, `halmet_espidf` as default env, no generated files tracked). Checks that the C++ lines *changed* by the push or pull request are formatted with clang-format 23.1.5; existing code is not reformatted. |
 | Build halmet_espidf | The build to flash. Uploads `firmware.bin`, `bootloader.bin`, `partitions.bin`, `firmware.elf`, `firmware-merged.bin` and `SHA256SUMS` as a workflow artifact. |
 | Build halmet | Compile check of the Arduino-only environment. Its output is not kept. |
-| Release | Only for a tag `v*`: publishes the `halmet_espidf` files as a GitHub release, with notes generated from the commits. |
+| Release | Only for a tag `v*`: publishes the `halmet_espidf` files as a GitHub release, with notes generated from the commits, then starts the web flasher deploy. |
 
 PlatformIO packages (platform, toolchain, ESP-IDF) are cached, keyed on `platformio.ini`, `dependencies.lock` and `src/idf_component.yml`. The first run, and the first after changing one of those files, takes several minutes longer.
 
@@ -194,6 +194,14 @@ esptool.py --chip esp32 write_flash 0x0 firmware-merged.bin
 ```
 
 `firmware.bin` alone is the app image for an OTA update.
+
+## Web flasher
+
+The [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/) installs the latest release from Chrome or Edge over USB, with no toolchain. It uses [ESP Web Tools](https://esphome.github.io/esp-web-tools/) and writes `firmware-merged.bin` at 0x0. Before writing it asks whether to erase: keep the settings for an update, erase for a new board.
+
+The page source is [`web-flasher/index.html`](../web-flasher/index.html). [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) deploys it to GitHub Pages: it copies `firmware-merged.bin` from a release into the site (the browser cannot fetch release downloads from another origin), checks it against the release's `SHA256SUMS`, and writes the ESP Web Tools `manifest.json`. The release job starts it after each `v*` release. To publish another release by hand, use **Actions → Web flasher → Run workflow** and give its tag.
+
+To preview the page locally, put a `manifest.json` and a `firmware-merged.bin` next to `index.html` and serve the folder over `http://localhost` (Web Serial needs a secure origin, which localhost counts as).
 
 ## Hardware constraint
 
