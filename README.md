@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base/actions/workflows/ci.yml)
 
+**Install from the browser:** [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/) (Chrome or Edge, USB cable, no toolchain needed).
+
 Firmware for the [HALMET Marine Engine & Tank interface](https://shop.hatlabs.fi/products/halmet) (Hat Labs), configured for a **Yanmar 3GM30F** marine diesel with a saildrive. HALMET is wired in parallel with the existing cockpit instrument panel and publishes engine data to **Signal K** (over WiFi) and **NMEA 2000** (over CAN).
 
 The firmware is built on [SensESP](https://signalk.org/SensESP/) and derives from the Hat Labs HALMET example firmware. Changes for this engine:
@@ -59,6 +61,16 @@ Full details are in [docs/data-model.md](docs/data-model.md).
 
 ## Quick start
 
+### Option A: install from the browser
+
+1. Connect HALMET to a computer with a USB data cable.
+2. Open the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/) in Chrome or Edge and click **Connect and install**.
+3. When asked, erase for a new board; do not erase to update and keep the stored settings.
+
+The web flasher installs the latest [release](https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base/releases). Then continue with [after flashing](#after-flashing).
+
+### Option B: build from source
+
 Requirements: [PlatformIO](https://platformio.org/) (CLI or the VS Code extension), Python 3, a USB cable, and a HALMET board.
 
 ```bash
@@ -73,10 +85,13 @@ cd HALMET-Yanmar3GM30F-Base && pio run -t upload
 pio device monitor
 ```
 
-1. The first build downloads and compiles ESP-IDF; it takes several minutes.
-2. On first boot the device opens a WiFi access point named `Yanmar3GM30F`. Join it and configure your WiFi network in the web UI.
-3. Approve the device's access request in the Signal K server admin UI.
-4. Calibrate the tacho multiplier and the fuel tank curve in the web UI (see [docs/configuration-and-calibration.md](docs/configuration-and-calibration.md)).
+The first build downloads and compiles ESP-IDF; it takes several minutes.
+
+### After flashing
+
+1. On first boot the device opens a WiFi access point named `Yanmar3GM30F`. Join it and configure your WiFi network in the web UI.
+2. Approve the device's access request in the Signal K server admin UI.
+3. Calibrate the tacho multiplier and the fuel tank curve in the web UI (see [docs/configuration-and-calibration.md](docs/configuration-and-calibration.md)).
 
 ## Building and flashing
 
