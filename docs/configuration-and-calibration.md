@@ -2,6 +2,8 @@
 
 ## First boot
 
+Install the firmware first: with the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/) in Chrome or Edge, or by building it (see [build-and-flash.md](build-and-flash.md)). An update installed without erasing keeps the stored settings, so the device skips these steps and reconnects on its own.
+
 ```mermaid
 sequenceDiagram
   autonumber
@@ -105,7 +107,9 @@ A wrong calibration shifts the ignition and charging thresholds. A 5 % error mov
 
 ## Backing up the configuration
 
-The configuration lives in the SPIFFS partition. Two ways to save it:
+The configuration lives in the SPIFFS partition. Back it up before you erase the flash, either with the erase option of the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/) or with `pio run -t erase`: both delete it. Installing without erasing keeps it.
+
+Two ways to save it:
 
 - **Per item, over HTTP.** `GET http://<device>/api/config` lists the configuration items; `GET http://<device>/api/config/<path>` returns one as JSON (URL-encode the path, for example `/api/config/%2FTacho%20main%2FRevolution%20Multiplier`). Store the JSON files with the test record.
 - **Whole partition, over USB.** Read the SPIFFS partition with esptool:
