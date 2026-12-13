@@ -1,5 +1,7 @@
 # Build and flash
 
+> **Only want to install a release?** Use the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/) in Chrome or Edge over USB; no toolchain is needed. See [Web flasher](#web-flasher). The rest of this guide is for building from source.
+
 ## Toolchain and pinned versions
 
 The build is reproducible from the repository alone: the platform is pinned by URL, ESP-IDF managed components are locked in `dependencies.lock`, and library versions are constrained in `platformio.ini`.
@@ -105,7 +107,9 @@ flowchart LR
 
 ## Flashing over USB
 
-Connect HALMET over USB and run:
+To install a released build instead of your own, use the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/).
+
+To flash your build, connect HALMET over USB and run:
 
 ```bash
 pio run -t upload
