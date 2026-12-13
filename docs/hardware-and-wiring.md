@@ -111,7 +111,17 @@ A1 runs in resistance mode: HALMET drives a constant 10 mA through the sender (`
 R_sender = 10.09 × V_adc / 0.010 A
 ```
 
-so a 180 Ω sender gives 1.8 V at the terminal and 0.178 V at the ADC. Check in the HALMET documentation how to select resistance (current source) mode on A1 and voltage mode on A2 for your board revision.
+so a 180 Ω sender gives 1.8 V at the terminal and 0.178 V at the ADC.
+
+Each analog input has a **CCS** (constant current source) jumper that switches the 10 mA source onto that terminal:
+
+| Terminal | CCS jumper | Mode |
+|---|---|---|
+| A1 | **Fitted** | Resistance: the 10 mA source drives the fuel sender |
+| A2 | **Removed** | Voltage: plain divider, no current injected into the panel 12 V line |
+| A3, A4 | Removed | Unused |
+
+With the jumper missing on A1 the sender gets no current and the tank reads empty. With a jumper fitted on A2 the source pushes 10 mA into the panel supply and the voltage reading is wrong.
 
 ### Digital inputs
 

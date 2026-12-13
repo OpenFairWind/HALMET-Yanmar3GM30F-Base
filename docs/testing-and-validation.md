@@ -117,6 +117,8 @@ Pass criteria:
 | Web UI very slow on the boat network, fast on the AP | WiFi modem sleep | Make sure `WiFi.setSleep(false)` is present in `main.cpp` |
 | All alarms active with the key off | Raw outputs used instead of gated ones | Read `propulsion.main.alarms.*`, not the old `alarm.Dx` paths |
 | Oil alarm never arms | Engine never seen as running: tacho not calibrated, or A2 not on the ignition supply | Calibrate the multiplier; check A2 reads ≈12 V with key on |
+| Tank always empty | CCS jumper missing on A1 | Fit the CCS jumper on A1, see [hardware-and-wiring.md](hardware-and-wiring.md#analog-inputs-ads1115) |
+| A2 voltage wrong or offset | CCS jumper fitted on A2 | Remove the CCS jumper from A2 |
 | Ignition always true | A2 wired to the battery instead of the switched panel supply | Move A2 to the ignition-switched line |
 | rpm low and jittery at high speed | Interrupt counter instead of PCNT | Keep `DigitalInputPcntCounter` in `halmet_digital.cpp` |
 | rpm wrong by a constant factor | Multiplier not calibrated | See [configuration-and-calibration.md](configuration-and-calibration.md#tacho-multiplier) |
