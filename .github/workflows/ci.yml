@@ -1,0 +1,163 @@
+# CI/CD for the HALMET Yanmar 3GM30F firmware.
+#
+# - Every push and pull request: check the AGENTS.md invariants, check the
+#   formatting of changed C++ lines, compile both environments, and keep the
+#   halmet_espidf binaries as a workflow artifact.
+# - A tag v* (for example v1.2.0): additionally publish a GitHub release with
+#   the halmet_espidf binaries. Only halmet_espidf is released: it is the only
+#   build with CONFIG_MBEDTLS_DYNAMIC_BUFFER (AGENTS.md invariant 1).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Invariants and format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Cheap guards for the AGENTS.md invariants that a compile cannot catch.
+      - name: Check firmware invariants
+        run: |
+          fail=0
+          need() {  # need <file> <fixed string> <reason>
+            if ! grep -qF -- "$2" "$1"; then
+              echo "::error file=$1::Missing '$2' ($3)"
+              fail=1
+            fi
+          }
+          need src/main.cpp 'SetN2kCANSendFrameBufSize(96)' 'invariant 2: N2K send buffer at 96 frames'
+          need src/halmet_digital.cpp 'DigitalInputPcntCounter' 'invariant 3: tacho on PCNT'
+          need src/main.cpp 'event_loop()->onRepeat(500,' 'invariant 4: 500 ms re-emit loop'
+          need src/main.cpp 'WiFi.setSleep(false)' 'invariant 6: WiFi modem sleep off'
+          need platformio.ini 'default_envs = halmet_espidf' 'invariant 1: flash halmet_espidf'
+          for f in sdkconfig.halmet_espidf managed_components .pio; do
+            if [ -n "$(git ls-files -- "$f")" ]; then
+              echo "::error::Generated path '$f' is tracked (invariant 7)"
+              fail=1
+            fi
+          done
+          exit $fail
+
+      # Pinned so that CI and contributors format the same way. The PyPI
+      # wheel also provides git-clang-format.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install clang-format
+        run: pip install "clang-format==23.1.5"
+
+      # Only lines changed by this push or pull request are checked: the
+      # existing code predates the format check and is not reformatted here.
+      - name: Check formatting of changed lines
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          else
+            base="${{ github.event.before }}"
+          fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "No base commit to compare with; skipping."
+            exit 0
+          fi
+          out=$(git clang-format --diff --extensions cpp,h,hpp "$base" HEAD -- src) || true
+          case "$out" in
+            ""|*"no modified files to format"*|*"clang-format did not modify any files"*)
+              echo "Changed lines are formatted." ;;
+            *)
+              echo "$out"
+              echo "::error::Changed C++ lines are not clang-formatted. Run: git clang-format $base"
+              exit 1 ;;
+          esac
+
+  build:
+    name: Build ${{ matrix.env }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [halmet_espidf, halmet]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The platform, toolchain and ESP-IDF are large and slow to download.
+      # They are keyed on the files that pin them.
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ matrix.env }}-${{ hashFiles('platformio.ini', 'dependencies.lock', 'src/idf_component.yml') }}
+          restore-keys: pio-${{ runner.os }}-${{ matrix.env }}-
+
+      - name: Install PlatformIO
+        run: pip install "platformio>=6.1,<6.2"
+
+      - name: Build
+        run: pio run -e ${{ matrix.env }}
+
+      # A single image to flash at 0x0 with esptool or a web flasher. It ends
+      # with app0, so otadata reads as erased (boot app0) and the spiffs
+      # partition with the stored settings is not touched.
+      - name: Package binaries
+        if: matrix.env == 'halmet_espidf'
+        run: |
+          b=.pio/build/halmet_espidf
+          mkdir -p dist
+          cp $b/firmware.bin $b/bootloader.bin $b/partitions.bin $b/firmware.elf dist/
+          pip install "esptool==4.8.1"
+          python -m esptool --chip esp32 merge_bin -o dist/firmware-merged.bin \
+            --flash_mode dio --flash_size 8MB --flash_freq 80m \
+            0x1000 $b/bootloader.bin 0x8000 $b/partitions.bin 0x10000 $b/firmware.bin
+          (cd dist && sha256sum *.bin *.elf > SHA256SUMS)
+          cat dist/SHA256SUMS
+
+      - name: Upload binaries
+        if: matrix.env == 'halmet_espidf'
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-halmet_espidf-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [checks, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware-halmet_espidf-${{ github.sha }}
+          path: dist
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/* \
+            --repo "${{ github.repository }}" \
+            --title "${{ github.ref_name }}" \
+            --generate-notes \
+            --verify-tag

@@ -22,6 +22,7 @@ ESP32 firmware for the Hat Labs HALMET board, configured for a Yanmar 3GM30F eng
 | `sdkconfig.defaults` | ESP-IDF configuration; authoritative only for `halmet_espidf`. |
 | `default_8MB.csv` | Partition table (two OTA slots, SPIFFS, coredump). |
 | `docs/` | Project documentation, Mermaid diagrams and SVG figures in `docs/figures/`. |
+| `.github/workflows/ci.yml` | CI: invariant and format checks, both builds; releases on `v*` tags. |
 
 ## Commands
 
@@ -43,7 +44,7 @@ pio device monitor
 
 - `pio run` builds `halmet_espidf`. The first build downloads ESP-IDF and takes several minutes.
 - `pio run -e halmet` is a fast compile check. Never present its output as the build to flash.
-- There are no unit tests (`test/` is a placeholder). A change is verified by a successful `halmet_espidf` build, and for behaviour changes by the bench procedure in [docs/testing-and-validation.md](docs/testing-and-validation.md).
+- There are no unit tests (`test/` is a placeholder). A change is verified by a successful `halmet_espidf` build (CI runs it on every push and pull request, plus the invariant and changed-line format checks), and for behaviour changes by the bench procedure in [docs/testing-and-validation.md](docs/testing-and-validation.md).
 
 ## Invariants: do not break these
 
@@ -74,7 +75,7 @@ When you change behaviour, update the matching document in the same commit:
 | Pin, wiring, input type | `docs/hardware-and-wiring.md`, `docs/figures/wiring.svg`, README table |
 | Threshold, delay, gating rule | `docs/engine-state-and-alarms.md`, `docs/figures/a2-voltage-bands.svg` |
 | Signal K path, PGN, config path | `docs/data-model.md`, README table |
-| Build environment, dependency, sdkconfig, partitions | `docs/build-and-flash.md`, `docs/figures/partition-map.svg` |
+| Build environment, dependency, sdkconfig, partitions | `docs/build-and-flash.md`, `docs/figures/partition-map.svg`, `.github/workflows/ci.yml` (cache key, invariant checks) |
 | Web UI settings, calibration defaults | `docs/configuration-and-calibration.md` |
 | Test procedure or expected readings | `docs/testing-and-validation.md` |
 

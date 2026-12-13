@@ -1,5 +1,7 @@
 # HALMET firmware for the Yanmar 3GM30F
 
+[![CI](https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base/actions/workflows/ci.yml)
+
 Firmware for the [HALMET Marine Engine & Tank interface](https://shop.hatlabs.fi/products/halmet) (Hat Labs), configured for a **Yanmar 3GM30F** marine diesel with a saildrive. HALMET is wired in parallel with the existing cockpit instrument panel and publishes engine data to **Signal K** (over WiFi) and **NMEA 2000** (over CAN).
 
 The firmware is built on [SensESP](https://signalk.org/SensESP/) and derives from the Hat Labs HALMET example firmware. Changes for this engine:
@@ -88,7 +90,7 @@ After editing `sdkconfig.defaults`, delete the generated `sdkconfig.halmet_espid
 
 The tacho input uses the ESP32 pulse counter (PCNT) peripheral, so the firmware targets the original ESP32 that HALMET carries.
 
-See [docs/build-and-flash.md](docs/build-and-flash.md) for pinned versions, OTA updates, memory tuning and upgrading from an Arduino build.
+See [docs/build-and-flash.md](docs/build-and-flash.md) for pinned versions, OTA updates, memory tuning, upgrading from an Arduino build, and the CI and release workflow. Prebuilt `halmet_espidf` binaries are attached to each [GitHub release](https://github.com/OpenFairWind/HALMET-Yanmar3GM30F-Base/releases).
 
 ## Customizing
 
