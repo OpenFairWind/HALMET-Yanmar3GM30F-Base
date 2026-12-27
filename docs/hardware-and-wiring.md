@@ -121,6 +121,8 @@ Each analog input has a **CCS** (constant current source) jumper that switches t
 | A2 | **Removed** | Voltage: plain divider, no current injected into the panel 12 V line |
 | A3, A4 | Removed | Unused |
 
+If the ADC stops answering on I2C, A1 and A2 stop updating and the serial log shows `ADS1115 channel n: no answer`. The effect on the alarms is described in [engine-state-and-alarms.md](engine-state-and-alarms.md#limitations).
+
 With the jumper missing on A1 the sender gets no current and the tank reads empty. With a jumper fitted on A2 the source pushes 10 mA into the panel supply and the voltage reading is wrong.
 
 ### Digital inputs
@@ -134,7 +136,7 @@ The default tacho multiplier is almost certainly wrong for your engine. Calibrat
 
 ## NMEA 2000 connection
 
-Connect HALMET to the backbone with a standard drop cable. The firmware claims node address 71 by default (the NMEA 2000 library negotiates another one on conflict) and runs in node-only mode (no message forwarding).
+Connect HALMET to the backbone with a standard drop cable. The firmware claims node address 71 by default (the NMEA 2000 library negotiates another one on conflict) and runs in node-only mode (no message forwarding). Its NMEA 2000 unique number comes from the board-specific part of the MAC address, so several HALMETs can share one bus.
 
 ## Mounting
 

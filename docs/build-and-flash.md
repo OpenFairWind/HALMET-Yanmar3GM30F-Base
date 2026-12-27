@@ -158,6 +158,8 @@ A previously generated `sdkconfig.halmet_espidf` overrides `sdkconfig.defaults` 
 
 This version replaces the raw `alarm.D2` to `alarm.D4` Signal K outputs with gated values under `propulsion.main.alarms.*` (see [data-model.md](data-model.md)). Update any Signal K dashboards or plugins that read the old paths.
 
+Versions up to v1.0.x derived the NMEA 2000 unique number from the vendor prefix of the MAC address, which many boards share. It now comes from the board-specific part, so after the update chart plotters see HALMET as a new device. Select it again as the engine and fuel data source if your plotter asks for one.
+
 ## Continuous integration and releases
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push to `main`, every pull request, and on demand (**Actions → CI → Run workflow**).

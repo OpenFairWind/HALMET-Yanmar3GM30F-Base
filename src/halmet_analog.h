@@ -11,6 +11,17 @@ namespace halmet {
 // HALMET voltage divider scale factor
 const float kVoltageDividerScale = 33.3 / 3.3;
 
+/**
+ * @brief Read one ADS1115 channel, in volts at the ADC pin.
+ *
+ * Use this instead of Adafruit's readADC_SingleEnded(), which waits forever
+ * for the conversion. If the ADC stops answering, that would freeze the main
+ * loop, and with it every alarm and the NMEA 2000 output.
+ *
+ * @return true if volts was set, false if the ADC did not answer in time.
+ */
+bool ReadADS1115Volts(Adafruit_ADS1115* ads1115, int channel, float* volts);
+
 sensesp::FloatProducer* ConnectTankSender(Adafruit_ADS1115* ads1115,
                                           int channel, const String& name,
                                           const String& sk_id, int sort_order,
@@ -33,8 +44,10 @@ class ADS1115VoltageInput : public sensesp::FloatSensor {
   }
 
   void update() {
-    int16_t adc_output = ads1115_->readADC_SingleEnded(channel_);
-    float adc_output_volts = ads1115_->computeVolts(adc_output);
+    float adc_output_volts;
+    // Emit nothing on a failed read: the last engine state is kept, so armed
+    // alarms stay armed, and the NMEA 2000 voltage expires to "not available".
+    if (!ReadADS1115Volts(ads1115_, channel_, &adc_output_volts)) return;
     this->emit(calibration_factor_ * kVoltageDividerScale * adc_output_volts);
   }
 

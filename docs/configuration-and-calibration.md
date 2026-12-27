@@ -105,6 +105,8 @@ A wrong calibration shifts the ignition and charging thresholds. A 5 % error mov
 | Tank A1 NMEA 2000 → instance | 0 | Another fuel tank already uses instance 0 |
 | Enable NMEA 2000 Watchdog | off | Turn on to reboot the device after 2 minutes without any received N2K message |
 
+If a chart plotter stops showing engine or fuel data after a firmware update, select HALMET again as the data source: its NMEA 2000 identity can change (see [build-and-flash.md](build-and-flash.md#upgrading-from-an-earlier-version)).
+
 ## Backing up the configuration
 
 The configuration lives in the SPIFFS partition. Back it up before you erase the flash, either with the erase option of the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/) or with `pio run -t erase`: both delete it. Installing without erasing keeps it.

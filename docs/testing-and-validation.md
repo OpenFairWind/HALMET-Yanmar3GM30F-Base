@@ -62,6 +62,7 @@ D4 is the oil pressure switch: D4 pulled up (HIGH) with the key on means "oil pr
 | B2 | 12.0 V | off | D2, D3 pulled up, D4 to GND | true / – / – | – – – – (key on, engine stopped) |
 | B3 | 12.0 V | off | D4 to GND | true / – / – | – – – – (oil not armed) |
 | B4 | 12.0 V | on (7.6 rev/s) | D4 to GND, first 5 s | true / true / – | – – – – |
+| B4a | 12.0 V | off → on, 10 times | D4 to GND | true / true / – after each start | – – – – for the first 5 s of *every* start (grace period never skipped) |
 | B5 | 12.0 V | on | D4 to GND, after 5 s | true / true / – | – – **true** – |
 | B6 | 12.0 V | on | pulled up, after 30 s | true / true / – | – – – **true** |
 | B7 | 14.0 V | on | pulled up | true / true / true | – – – – |
@@ -142,6 +143,7 @@ Pass criteria:
 | N2K fields show "not available" intermittently | Gated outputs not re-emitted | Keep the 500 ms gating loop; check the event loop is not blocked |
 | Device reboots every 2 minutes | NMEA 2000 watchdog on, no traffic on the bus | Check the drop cable and bus power, or turn off the watchdog |
 | Windows build fails with path errors | Long path or spaces | Move the project to a short path such as `C:\src\halmet` |
+| Log shows `ADS1115 channel n: no answer`, ignition state frozen or always false | ADC not answering on I2C (0x4B) | Check the I2C wiring and add-ons on the bus, then restart. Alarms are not reliable until it is fixed |
 | No OLED output | Display absent or not at 0x3C | The firmware skips the display; check the I2C address |
 
 ## Test record template

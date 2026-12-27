@@ -268,7 +268,11 @@ void setup() {
 
   ads1115->setGain(kADS1115Gain);
   bool ads_initialized = ads1115->begin(kADS1115Address, i2c);
-  debugD("ADS1115 initialized: %d", ads_initialized);
+  if (!ads_initialized) {
+    // Without A2 there is no ignition state, so no alarm can be raised. The
+    // reads keep retrying and recover if the ADC starts answering.
+    ESP_LOGE("HALMET", "ADS1115 not found: engine alarms are inactive");
+  }
 
 #ifdef ENABLE_TEST_OUTPUT_PIN
   // The LEDC peripheral is meant for dimming LEDs, but it is really a hardware
@@ -641,24 +645,29 @@ void setup() {
     // Three independent signs of a running engine (see the section header).
     // D4 HIGH means the oil pressure switch is open: there is pressure.
     bool oil_pressure_present = !raw_oil_alarm;
+    // One timestamp for the whole tick, never 0 because 0 means "not running".
+    // The start times below must never be later than the "now" they are
+    // subtracted from: the unsigned difference would wrap to about 49 days and
+    // skip the alarm grace periods.
+    unsigned long now = millis();
+    if (now == 0) now = 1;
     bool running = ignition_on &&
                    (tacho_turning || alternator_output || oil_pressure_present);
     if (running) {
       // Record only the first moment; later ticks must not reset the clock.
-      // "| 1" keeps the timestamp non-zero even if millis() is 0.
-      if (running_since == 0) running_since = millis() | 1;
+      if (running_since == 0) running_since = now;
     } else {
       running_since = 0;
     }
     if (running && !tacho_turning) {
-      if (no_tacho_since == 0) no_tacho_since = millis() | 1;
+      if (no_tacho_since == 0) no_tacho_since = now;
     } else {
       no_tacho_since = 0;
     }
     // Unsigned subtraction gives the right elapsed time even when millis()
     // wraps around to 0 (after about 49.7 days of uptime).
-    unsigned long run_ms = running ? millis() - running_since : 0;
-    unsigned long no_tacho_ms = no_tacho_since ? millis() - no_tacho_since : 0;
+    unsigned long run_ms = running ? now - running_since : 0;
+    unsigned long no_tacho_ms = no_tacho_since ? now - no_tacho_since : 0;
 
     // Is there proof, other than oil pressure itself, that the engine turns?
     // Oil pressure cannot arm its own alarm: when it drops, it stops being
@@ -786,7 +795,7 @@ void setup() {
   if (display_present) {
     // Refresh the IP address once per second (it may change after WiFi joins).
     event_loop()->onRepeat(1000, []() {
-      PrintValue(display, 1, "IP:", WiFi.localIP().toString());
+      PrintValue(display, 1, "IP", WiFi.localIP().toString());
     });
 
     // Create a poor man's "christmas tree" display for the alarms

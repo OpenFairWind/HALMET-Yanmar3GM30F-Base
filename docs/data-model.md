@@ -69,10 +69,10 @@ Example delta:
 | Field | Value |
 |---|---|
 | Model ID | `Yanmar3GM30F` |
-| Model serial code | `20231229` |
+| Model serial code | `20261212` |
 | Product code | 104 |
 | Software / model version | `1.0.0` / `1.0.0` |
-| Unique number | Derived from the ESP32 MAC (`GetBoardSerialNumber()`) |
+| Unique number | Low 21 bits of the ESP32 MAC, which differ per board (`GetBoardSerialNumber()`) |
 | Device function / class | 140 Engine / 50 Propulsion |
 | Manufacturer code | 172 (Yanmar) |
 | Default source address | 71 |
@@ -86,7 +86,7 @@ Example delta:
 | 127489 | Engine Parameters, Dynamic | 500 ms | engine 0 | 5 s |
 | 127505 | Fluid Level | 2 500 ms | tank 0, type Fuel | 10 s |
 
-A field whose input has expired is sent as "not available". PGN 127488 and 127489 are sent even when every field is unavailable.
+A field whose input has expired is sent as "not available". This includes the alternator potential and the tank level when the ADS1115 stops answering. PGN 127488 and 127489 are sent even when every field is unavailable.
 
 ### PGN 127488 fields
 

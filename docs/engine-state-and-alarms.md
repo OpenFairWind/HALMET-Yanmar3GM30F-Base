@@ -77,7 +77,7 @@ running              = ignition_on AND (tacho_turning OR alternator_output
 
 Oil pressure counts as running but cannot arm its own alarm: when the pressure drops it stops being evidence of anything. The oil pressure alarm therefore needs `turning_proven`, which is the tacho, or the alternator after `kTachoLossDelayMs` without the tacho. That delay is what tells a stop from a tacho failure: when the engine stops, A2 falls below 13.6 V within seconds; when the tacho fails, A2 stays at alternator level.
 
-The gating loop sets `running_since` on the first tick where `running` is true and clears it when `running` goes false. Ignition is part of the condition, so an engine that spins down after the key is turned off stops counting as running as soon as A2 drops below 8 V. `running_since` is forced non-zero (`millis() | 1`) so that 0 can mean "not running".
+The gating loop sets `running_since` on the first tick where `running` is true and clears it when `running` goes false. Ignition is part of the condition, so an engine that spins down after the key is turned off stops counting as running as soon as A2 drops below 8 V. `running_since` is never 0, so that 0 can mean "not running". Each tick reads `millis()` once and uses that value both to set and to subtract the start times; a start time later than "now" would wrap the unsigned difference and skip the grace periods.
 
 ## Gating rules
 
@@ -186,6 +186,7 @@ The OLED alarm row shows four characters, `*` for an active alarm and `_` otherw
 - With the key on and the engine stopped, a shore charger or solar regulator holding the panel bus above 13.8 V counts as running. After 10 s the oil pressure alarm sounds (the switch is closed with the engine stopped). It is a false alarm, not a missed one, and the panel oil lamp is lit at the same time. Turn the key off after stopping the engine.
 - If the D4 tap reads HIGH with the engine stopped (broken tap wire on a floating input, or a failed-open oil switch), the engine counts as running, and after 30 s a false not-charging alarm sounds with the key on. The real oil pressure alarm is also lost in that case. The key-on step of the on-engine test catches it: with the engine stopped, `running` must read false.
 - The 13.8 V and 10 s values assume a regulated alternator and an A2 that falls quickly after shutdown. Check both with the on-engine test in [testing-and-validation.md](testing-and-validation.md#3-on-engine-test).
+- If the ADS1115 stops answering, each read gives up after 50 ms, logs `ADS1115 channel n: no answer` and publishes nothing. The engine state keeps its last values: alarms that were armed stay armed, but turning the key off is not noticed and then raises false alarms. If the ADC does not answer from boot, ignition stays off and no alarm is raised. In both cases the alternator voltage on NMEA 2000 becomes "not available" after 5 s.
 - A2 must be the *ignition-switched* panel supply. Connecting it to the battery directly makes the firmware believe the ignition is always on.
 - The thresholds assume a 12 V system. Adjust them for a 24 V system.
 - Signal K alarm values are plain booleans, not Signal K `notifications.*` entries. Use a Signal K plugin to raise notifications from them if needed.

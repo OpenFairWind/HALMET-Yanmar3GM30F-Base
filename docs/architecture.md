@@ -124,6 +124,8 @@ Everything runs on one cooperative event loop (ReactESP, through `event_loop()`)
 | 2 s | Status page: largest free heap block, main loop stack | `main.cpp` |
 | 2.5 s | PGN 127505 Fluid Level | `n2k_senders.h` |
 
+Because the loop is cooperative, a callback that waits forever stops everything, alarms and NMEA 2000 included. ADS1115 reads therefore go through `ReadADS1115Volts()`, which waits about 8 ms for a conversion and gives up after 50 ms. A failed read emits nothing. The Adafruit `readADC_SingleEnded()` has no timeout and must not be used.
+
 ```mermaid
 sequenceDiagram
   autonumber
@@ -162,6 +164,7 @@ classDiagram
     gating loop
   }
   class halmet_analog {
+    ReadADS1115Volts()
     ConnectTankSender()
     ADS1115VoltageInput
   }

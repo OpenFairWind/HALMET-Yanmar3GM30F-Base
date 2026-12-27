@@ -5,12 +5,16 @@
 
 #include <cstdint>
 
-uint64_t GetBoardSerialNumber() {
-  uint8_t chipid[6];
-  esp_efuse_mac_get_default(chipid);
-  return ((uint64_t)chipid[0] << 0) + ((uint64_t)chipid[1] << 8) +
-         ((uint64_t)chipid[2] << 16) + ((uint64_t)chipid[3] << 24) +
-         ((uint64_t)chipid[4] << 32) + ((uint64_t)chipid[5] << 40);
+// The MAC address as a number, last byte lowest. NMEA 2000 keeps only the low
+// 21 bits as the unique number, so those must come from the end of the MAC,
+// which differs per board. The first three bytes are the vendor prefix, shared
+// by many boards.
+inline uint64_t GetBoardSerialNumber() {
+  uint8_t mac[6];
+  esp_efuse_mac_get_default(mac);
+  uint64_t serial = 0;
+  for (uint8_t byte : mac) serial = (serial << 8) | byte;
+  return serial;
 }
 
 #endif  // HALMET_SERIAL_H_

@@ -15,6 +15,24 @@ const float kMeasurementCurrent = 0.01;
 // Default fuel tank size, in m3
 const float kTankDefaultSize = 120. / 1000;
 
+// A conversion takes about 8 ms at the default 128 samples/s.
+const unsigned long kADCTimeoutMs = 50;
+
+bool ReadADS1115Volts(Adafruit_ADS1115* ads1115, int channel, float* volts) {
+  if (channel < 0 || channel > 3) return false;
+  ads1115->startADCReading(MUX_BY_CHANNEL[channel], /*continuous=*/false);
+  unsigned long start = millis();
+  while (!ads1115->conversionComplete()) {
+    if (millis() - start > kADCTimeoutMs) {
+      ESP_LOGE("HALMET", "ADS1115 channel %d: no answer", channel);
+      return false;
+    }
+    delay(1);
+  }
+  *volts = ads1115->computeVolts(ads1115->getLastConversionResults());
+  return true;
+}
+
 sensesp::FloatProducer* ConnectTankSender(Adafruit_ADS1115* ads1115,
                                           int channel, const String& name,
                                           const String& sk_id, int sort_order,
@@ -23,11 +41,12 @@ sensesp::FloatProducer* ConnectTankSender(Adafruit_ADS1115* ads1115,
 
   // Configure the sender resistance sensor
 
-  auto sender_resistance =
-      new sensesp::RepeatSensor<float>(ads_read_delay, [ads1115, channel]() {
-        int16_t adc_output = ads1115->readADC_SingleEnded(channel);
-        float adc_output_volts = ads1115->computeVolts(adc_output);
-        return kVoltageDividerScale * adc_output_volts / kMeasurementCurrent;
+  auto sender_resistance = new sensesp::RepeatSensor<float>(
+      ads_read_delay, [ads1115, channel](sensesp::RepeatSensor<float>* sensor) {
+        float adc_output_volts;
+        if (!ReadADS1115Volts(ads1115, channel, &adc_output_volts)) return;
+        sensor->emit(kVoltageDividerScale * adc_output_volts /
+                     kMeasurementCurrent);
       });
 
   if (enable_signalk_output) {

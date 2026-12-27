@@ -11,7 +11,7 @@ ESP32 firmware for the Hat Labs HALMET board, configured for a Yanmar 3GM30F eng
 | Path | Purpose |
 |---|---|
 | `src/main.cpp` | Application wiring: inputs, engine-state logic, alarm gating, outputs. Most changes go here. |
-| `src/halmet_analog.*` | ADS1115 tank sender (`ConnectTankSender`) and voltage input (`ADS1115VoltageInput`). |
+| `src/halmet_analog.*` | ADS1115 reads with timeout (`ReadADS1115Volts`), tank sender (`ConnectTankSender`) and voltage input (`ADS1115VoltageInput`). |
 | `src/halmet_digital.*` | Tacho (`ConnectTachoSender`, PCNT based) and alarm (`ConnectAlarmSender`) inputs. |
 | `src/n2k_senders.h` | NMEA 2000 senders for PGN 127488, 127489 and 127505. |
 | `src/counting_nmea2000.h` | `tNMEA2000_esp32` subclass that counts transmitted messages. |
@@ -60,6 +60,7 @@ pio device monitor
 7. **Do not edit generated files**: `sdkconfig.halmet_espidf`, `managed_components/`, `.pio/`. Change `sdkconfig.defaults` and delete `sdkconfig.halmet_espidf` instead.
 8. **Configuration paths are persisted on the device.** Renaming a config path (for example `/Alarm D2/SK Path`) silently resets that setting on devices already in the field. Note such changes in the commit message.
 9. **D1 to D4 can be either a tacho or an alarm, not both.**
+10. **Read the ADS1115 only through `ReadADS1115Volts()`.** Adafruit's `readADC_SingleEnded()` waits forever if the ADC stops answering, which freezes the event loop and every alarm.
 
 ## Conventions
 
