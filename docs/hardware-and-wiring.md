@@ -7,7 +7,7 @@
 | Item | Notes |
 |---|---|
 | Hat Labs HALMET | ESP32 board with ADS1115 ADC, 4 analog and 4 digital inputs, NMEA 2000 interface |
-| SSD1306 128×64 OLED (optional) | I2C address 0x3C; detected at boot, skipped if absent |
+| SSD1306 128×64 OLED (optional) | I2C address 0x3C; detected at boot, skipped if absent; restart after fitting one |
 | NMEA 2000 drop cable | Micro-C, to a T-piece on the backbone |
 | Hook-up wire, ferrules, splice connectors | Marine grade, tinned copper; one splice per tapped line |
 | Inline fuse holder | On any lead that taps a 12 V line (A2) |

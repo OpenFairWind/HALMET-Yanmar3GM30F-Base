@@ -9,10 +9,21 @@ namespace halmet {
 const int kScreenWidth = 128;
 const int kScreenHeight = 64;
 
+// OLED display I2C address
+const uint8_t kDisplayAddress = 0x3C;
+
 bool InitializeSSD1306(const std::shared_ptr<sensesp::SensESPBaseApp> sensesp_app,
                        Adafruit_SSD1306** display, TwoWire* i2c) {
+  // Adafruit_SSD1306::begin() fails only when out of memory, not when the
+  // display is missing, so check that something answers at its address first.
+  i2c->beginTransmission(kDisplayAddress);
+  if (i2c->endTransmission() != 0) {
+    ESP_LOGI("HALMET", "No SSD1306 display found, skipping it");
+    return false;
+  }
   *display = new Adafruit_SSD1306(kScreenWidth, kScreenHeight, i2c, -1);
-  bool init_successful = (*display)->begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  bool init_successful =
+      (*display)->begin(SSD1306_SWITCHCAPVCC, kDisplayAddress);
   if (!init_successful) {
     debugD("SSD1306 allocation failed");
     return false;

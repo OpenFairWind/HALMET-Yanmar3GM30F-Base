@@ -144,7 +144,7 @@ Pass criteria:
 | Device reboots every 2 minutes | NMEA 2000 watchdog on, no traffic on the bus | Check the drop cable and bus power, or turn off the watchdog |
 | Windows build fails with path errors | Long path or spaces | Move the project to a short path such as `C:\src\halmet` |
 | Log shows `ADS1115 channel n: no answer`, ignition state frozen or always false | ADC not answering on I2C (0x4B) | Check the I2C wiring and add-ons on the bus, then restart. Alarms are not reliable until it is fixed |
-| No OLED output | Display absent or not at 0x3C | The firmware skips the display; check the I2C address |
+| No OLED output | Display absent or not at 0x3C | The firmware skips the display and logs `No SSD1306 display found`; check the wiring and I2C address, then restart |
 
 ## Test record template
 
