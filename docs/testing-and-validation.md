@@ -22,6 +22,17 @@ The build must finish without errors. Record the commit hash, `pio --version`, a
 
 For a release installed from the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/), record instead the release tag and the SHA-256 of `firmware-merged.bin`; the flasher page shows both.
 
+### Boot check
+
+With only USB connected, flash the build and watch the serial log for at least a minute:
+
+- `rst:0x1 (POWERON_RESET)` appears once, not repeatedly.
+- `TWAI driver started successfully` and `HTTP server started` appear.
+- `Voltage A2: …` appears every 500 ms, near 0 V, with no `ADS1115 … no answer` lines.
+- Without a display, `No SSD1306 display found, skipping it` appears. With one, that line is absent and the screen shows the five rows listed in [data-model.md](data-model.md#oled-display).
+
+`NO_AP_FOUND` warnings are normal while the configured WiFi network is out of range. This check does not cover the alarms.
+
 ## 2. Bench test
 
 ### Equipment
@@ -141,6 +152,10 @@ Pass criteria:
 | rpm low and jittery at high speed | Interrupt counter instead of PCNT | Keep `DigitalInputPcntCounter` in `halmet_digital.cpp` |
 | rpm wrong by a constant factor | Multiplier not calibrated | See [configuration-and-calibration.md](configuration-and-calibration.md#tacho-multiplier) |
 | N2K fields show "not available" intermittently | Gated outputs not re-emitted | Keep the 500 ms gating loop; check the event loop is not blocked |
+| Board restarts every few seconds, log shows repeated `rst:0x1 (POWERON_RESET)` and USB disconnects | Supply drops when WiFi starts: weak USB port, hub or cable | Connect directly to the computer with a short cable, try another port, or power from 12 V through NMEA 2000. If it continues with nothing else connected, suspect the board |
+| Upload fails with `Unable to verify flash chip connection` | Upload speed too high for the cable, port or hub | Lower `upload_speed`, see [build-and-flash.md](build-and-flash.md#flashing-over-usb) |
+| Log shows `High error counters detected` from `NMEA2000_esp32` | No powered NMEA 2000 bus connected, or a bus fault | Ignore on the bench without a bus. On the boat, check the drop cable, bus power and termination |
+| Log shows `Failed adding service http.tcp` or `signalk-sensesp.tcp` at boot | The mDNS service could not be announced at startup | If `yanmar3gm30f.local` does not work, use the IP address |
 | Device reboots every 2 minutes | NMEA 2000 watchdog on, no traffic on the bus | Check the drop cable and bus power, or turn off the watchdog |
 | Windows build fails with path errors | Long path or spaces | Move the project to a short path such as `C:\src\halmet` |
 | Log shows `ADS1115 channel n: no answer`, ignition state frozen or always false | ADC not answering on I2C (0x4B) | Check the I2C wiring and add-ons on the bus, then restart. Alarms are not reliable until it is fixed |

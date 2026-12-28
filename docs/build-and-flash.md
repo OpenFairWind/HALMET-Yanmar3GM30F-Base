@@ -115,13 +115,15 @@ To flash your build, connect HALMET over USB and run:
 pio run -t upload
 ```
 
-The upload speed is 2 000 000 baud. If uploads fail with a cheap cable or hub, lower `upload_speed` in `platformio.ini` to 921600. Watch the boot log with:
+The upload speed is 2 000 000 baud. If uploads fail (for example with `Unable to verify flash chip connection`), lower `upload_speed` in `platformio.ini` to 921600, or to 460800 if that fails too; some cables, ports and hubs only work at the lower speed. Watch the boot log with:
 
 ```bash
 pio device monitor
 ```
 
-The monitor runs at 115200 baud with the ESP32 exception decoder.
+The monitor runs at 115200 baud with the ESP32 exception decoder. Opening the serial port can restart the board.
+
+Connect the board directly to the computer. On a weak USB supply it can flash correctly and then restart in a loop when WiFi starts; see [troubleshooting](testing-and-validation.md#troubleshooting).
 
 ## Flashing over the air (OTA)
 

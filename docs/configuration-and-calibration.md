@@ -25,7 +25,7 @@ sequenceDiagram
 1. Power HALMET (NMEA 2000 or USB). On first boot it opens a WiFi access point named after the hostname, `Yanmar3GM30F`. The SensESP default AP password is `thisisfine`.
 2. Join the access point and open `http://192.168.4.1`.
 3. Under **Network**, enter your boat WiFi credentials and restart.
-4. The device joins your network and is reachable at `http://yanmar3gm30f.local` or at the IP shown on the OLED.
+4. The device joins your network and is reachable at `http://yanmar3gm30f.local` or at its IP address, shown on the OLED if one is fitted and in your router's device list.
 5. The device finds the Signal K server by mDNS and sends an access request. Approve it in the Signal K admin UI under **Security → Access Requests**, with read/write permission. If mDNS discovery fails, set the server address and port in the device's Signal K settings page.
 
 Change the access point password and set a web UI password in the device settings before you leave the boat.
@@ -51,7 +51,7 @@ flowchart LR
 ```
 
 1. Run the engine at a steady speed, for example 2000 rpm by a reference tachometer.
-2. Read `propulsion.main.revolutions` in Signal K (or `RPM D1` on the OLED). With the default multiplier, the pulse frequency is `f = revolutions / 0.01`.
+2. Read `propulsion.main.revolutions` in Signal K (or `RPM D1 ÷ 60` on the OLED). With the default multiplier, the pulse frequency is `f = revolutions / 0.01`.
 3. Compute `multiplier = reference_rpm / (60 × f)`.
 4. Enter it in the web UI under **Tacho main Multiplier** and save.
 5. Check the reading at a second speed. If it is off by a constant ratio, the multiplier is wrong; if it is off by an offset or noisy, check the wiring.

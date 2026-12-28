@@ -8,7 +8,7 @@ HALMET sits in parallel with the original Yanmar cockpit panel. The panel keeps 
 
 - to a **Signal K server** over WiFi, as a WebSocket client (TLS supported);
 - to the **NMEA 2000 backbone** over CAN, as a node with device function 140 (Engine), class 50 (Propulsion);
-- to an optional **SSD1306 OLED** on the I2C bus;
+- to an optional **SSD1306 OLED** on the I2C bus, detected at boot;
 - to its own **web UI** (configuration and status page) on port 80.
 
 ```mermaid

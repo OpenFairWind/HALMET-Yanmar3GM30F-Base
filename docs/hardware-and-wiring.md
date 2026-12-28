@@ -11,7 +11,7 @@
 | NMEA 2000 drop cable | Micro-C, to a T-piece on the backbone |
 | Hook-up wire, ferrules, splice connectors | Marine grade, tinned copper; one splice per tapped line |
 | Inline fuse holder | On any lead that taps a 12 V line (A2) |
-| USB cable | For the first flash and the serial monitor |
+| USB data cable | For the first flash and the serial monitor. Connect directly, not through a hub |
 
 ## HALMET pin assignment
 
@@ -137,6 +137,10 @@ The default tacho multiplier is almost certainly wrong for your engine. Calibrat
 ## NMEA 2000 connection
 
 Connect HALMET to the backbone with a standard drop cable. The firmware claims node address 71 by default (the NMEA 2000 library negotiates another one on conflict) and runs in node-only mode (no message forwarding). Its NMEA 2000 unique number comes from the board-specific part of the MAC address, so several HALMETs can share one bus.
+
+## Power
+
+On the boat, power HALMET from the NMEA 2000 network. USB is for flashing and bench work. WiFi startup draws the highest current: a weak USB port, hub or cable can let the supply drop at that moment, and the board then restarts every few seconds.
 
 ## Mounting
 

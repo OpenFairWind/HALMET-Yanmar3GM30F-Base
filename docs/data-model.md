@@ -171,10 +171,12 @@ The tank volume (120 L) and the NMEA 2000 tank capacity (200 L) are independent 
 
 ## OLED display
 
+Optional. The firmware looks for a display at I2C address 0x3C at boot and skips it if nothing answers.
+
 | Row | Content |
 |---|---|
 | 0 | `Host: Yanmar3GM30F` |
-| 1 | `IP: <address>` |
+| 1 | `IP: <address>`, `0.0.0.0` until WiFi connects |
 | 2 | `Tank A1: <percent>` |
 | 3 | `RPM D1: <rpm>` |
 | 4 | `Alarm: <c><s><t><o>`, `*` active, `_` inactive: not charging, saildrive, temperature, oil |

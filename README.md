@@ -63,7 +63,7 @@ Full details are in [docs/data-model.md](docs/data-model.md).
 
 ### Option A: install from the browser
 
-1. Connect HALMET to a computer with a USB data cable.
+1. Connect HALMET to a computer with a USB data cable, directly rather than through a hub.
 2. Open the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/) in Chrome or Edge and click **Connect and install**.
 3. When asked, erase for a new board; do not erase to update and keep the stored settings.
 
