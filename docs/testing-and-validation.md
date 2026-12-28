@@ -29,7 +29,7 @@ With only USB connected, flash the build and watch the serial log for at least a
 - `rst:0x1 (POWERON_RESET)` appears once, not repeatedly.
 - `TWAI driver started successfully` and `HTTP server started` appear.
 - `Voltage A2: …` appears every 500 ms, near 0 V, with no `ADS1115 … no answer` lines.
-- Without a display, `No SSD1306 display found, skipping it` appears. With one, that line is absent and the screen shows the five rows listed in [data-model.md](data-model.md#oled-display).
+- Without a display, `No SSD1306 display found, skipping it` appears. With one, that line is absent and the screen shows the rows listed in [data-model.md](data-model.md#oled-display).
 
 `NO_AP_FOUND` warnings are normal while the configured WiFi network is out of range. This check does not cover the alarms.
 
@@ -90,15 +90,29 @@ D4 is the oil pressure switch: D4 pulled up (HIGH) with the key on means "oil pr
 | B13e | 13.7 V, from 14 V | off | pulled up | true / true / true | – – – – (13.6–13.8 V hysteresis holds alternator output) |
 | B14 | any | — | — | Pot at 0 Ω, 90 Ω, 180 Ω | Level ≈ 0, 0.5, 1 with the default curve |
 
+### Temperature sensors
+
+Skip these cases if no DS18B20 is fitted. Connect the sensors as in [temperature-sensors.md](temperature-sensors.md).
+
+| # | Action | Expected |
+|---|---|---|
+| T1 | Boot with no sensor | No temperature paths and no PGN 130316; everything else works |
+| T2 | Connect one sensor at a time, restarting each time | Log shows `Found OneWire sensor …`; the names fill in the order Seawater Inlet, Exhaust Outlet, Engine Room, Alternator |
+| T3 | All four at room temperature | Readings within 1 °C of each other and of a reference thermometer |
+| T4 | Warm one probe in your hand | Only the matching Signal K path and PGN 130316 instance rise |
+| T5 | Boot with the Seawater Inlet sensor unplugged | It publishes nothing; the other three keep their names |
+| T6 | Unplug one sensor while running | PGN 130316 for it becomes "not available" after 10 s; the others go on, and the OLED skips it |
+| T7 | Repeat B5 and B8 with all sensors connected | Same alarms as before |
+
 ### Where to look
 
 | Output | Where |
 |---|---|
-| Signal K paths | Signal K Data Browser, filter on `propulsion.main`, `electrical.alternators`, `tanks.fuel` |
-| NMEA 2000 | A gateway or analyzer: PGN 127488 every 100 ms, 127489 every 500 ms, 127505 every 2.5 s, from the device named `Yanmar3GM30F` |
-| OLED | Row 4 `Alarm:` string, `*` per active alarm |
+| Signal K paths | Signal K Data Browser, filter on `propulsion.main`, `electrical.alternators`, `tanks.fuel`, `environment.inside.engineRoom` |
+| NMEA 2000 | A gateway or analyzer: PGN 127488 every 100 ms, 127489 every 500 ms, 127505 every 2.5 s, 130316 every 2 s per temperature sensor, from the device named `Yanmar3GM30F` |
+| OLED | Row 4 `Alarm:` string, `*` per active alarm; row 5 the connected temperature sensors in turn; row 6 the A2 voltage |
 | Status page | `http://<device>/` → status: N2K TX count increasing; largest free block stable |
-| Serial log | `pio device monitor`: `Voltage A2: …` debug lines |
+| Serial log | `pio device monitor`: `Voltage A2: …` and `Temperature …` debug lines |
 
 ## 3. On-engine test
 
@@ -134,6 +148,7 @@ Pass criteria:
 - After stopping the engine with the key on, A2 falls below 13.6 V within 10 s and no oil pressure alarm appears. If A2 falls more slowly, raise `kTachoLossDelayMs` and repeat.
 - With the tacho lead disconnected and the engine running, `running` stays true (alternator and oil pressure signs). Grounding the oil sender lead then raises **low oil pressure**, at the latest 10 s after the tacho was disconnected.
 - Pulling the alternator excitation lead (or otherwise stopping charging) raises **not charging** 30 s after start, or immediately if already past 30 s.
+- With the engine warm, the exhaust outlet, engine room and alternator temperatures have risen from their cold values, and the seawater inlet stays close to the sea temperature.
 - If you can safely simulate a temperature or oil-pressure alarm by grounding the sender lead with the engine running, the matching alarm appears within 1 s, and the panel lamp lights at the same time.
 
 ## Troubleshooting
@@ -159,6 +174,12 @@ Pass criteria:
 | Device reboots every 2 minutes | NMEA 2000 watchdog on, no traffic on the bus | Check the drop cable and bus power, or turn off the watchdog |
 | Windows build fails with path errors | Long path or spaces | Move the project to a short path such as `C:\src\halmet` |
 | Log shows `ADS1115 channel n: no answer`, ignition state frozen or always false | ADC not answering on I2C (0x4B) | Check the I2C wiring and add-ons on the bus, then restart. Alarms are not reliable until it is fixed |
+| No temperature sensor found at boot | Header not soldered, wires swapped, or no contact | Check DQ, 3V3 and GND at the junction box, then restart. The bus is scanned only at boot |
+| Log shows `OneWire sensor … is missing` | The stored sensor is disconnected or was replaced | Check its cable and restart, or see [Replace a sensor](temperature-sensors.md#replace-a-sensor) |
+| Log shows `Unable to allocate a OneWire sensor` | Fewer than four sensors connected | Normal if you fitted fewer; otherwise check the wiring |
+| Log shows `Failed to read 1-Wire device` now and then | Interference or long cables | Shorten the sensor cables, move them away from power cables, use twisted pair for the bus |
+| Two temperatures swapped | Sensors were all connected at the first boot | Exchange the addresses, see [Assign each sensor to its name](temperature-sensors.md#assign-each-sensor-to-its-name) |
+| A temperature jumps to exactly 85 °C | The sensor lost power for a moment: 85 °C is its power-on value | Check the 3V3 and GND connections |
 | No OLED output | Display absent or not at 0x3C | The firmware skips the display and logs `No SSD1306 display found`; check the wiring and I2C address, then restart |
 
 ## Test record template
@@ -182,7 +203,9 @@ Calibration:
   Tacho multiplier:                  value, reference instrument, rpm points
   Tank curve:                        (Ω, ratio) pairs, method
   A2 calibration factor:             multimeter model, reading
+  Temperature sensors:               1-Wire address of each name
 Bench tests B1–B14:                  pass / fail (notes)
+Temperature tests T1–T7:             pass / fail / not fitted (notes)
 On-engine cycle:                     pass / fail (notes)
 Deviations from this documentation:
 ```

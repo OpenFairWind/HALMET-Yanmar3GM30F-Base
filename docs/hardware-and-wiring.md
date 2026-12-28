@@ -8,6 +8,7 @@
 |---|---|
 | Hat Labs HALMET | ESP32 board with ADS1115 ADC, 4 analog and 4 digital inputs, NMEA 2000 interface |
 | SSD1306 128×64 OLED (optional) | I2C address 0x3C; detected at boot, skipped if absent; restart after fitting one |
+| DS18B20 temperature sensors (optional, up to 4) | See [temperature-sensors.md](temperature-sensors.md#what-you-need) |
 | NMEA 2000 drop cable | Micro-C, to a T-piece on the backbone |
 | Hook-up wire, ferrules, splice connectors | Marine grade, tinned copper; one splice per tapped line |
 | Inline fuse holder | On any lead that taps a 12 V line (A2) |
@@ -27,6 +28,7 @@ Defined in [`src/halmet_const.h`](../src/halmet_const.h).
 | A2 | ADS1115 channel 1 | Panel 12 V voltage | `ADS1115VoltageInput(ads1115, 1)` |
 | A3, A4 | ADS1115 channels 2, 3 | Unused | — |
 | I2C | SDA GPIO 21, SCL GPIO 22 | ADS1115 (0x4B), OLED (0x3C) | — |
+| 1-Wire | DQ GPIO 4 | Four DS18B20 temperature sensors | `ConnectTemperatureSensors(kOneWirePin, …)` |
 | CAN | TX GPIO 19, RX GPIO 18 | NMEA 2000 | `CountingNMEA2000` |
 | Test output | GPIO 33 | 380 Hz square wave for bench tests | `ENABLE_TEST_OUTPUT_PIN` |
 | LED | GPIO 2 | System status | SensESP |
@@ -90,6 +92,10 @@ flowchart LR
     c1[Panel bus 12 V] --> c2[Lamp lit] --> c3[Line to GND] --> c4[D pin LOW]
   end
 ```
+
+## Temperature sensors
+
+The four DS18B20 sensors connect to the 1-Wire header, not to the engine harness. [temperature-sensors.md](temperature-sensors.md) has the wiring diagram, the sensor positions and the cable routing.
 
 ## Signal levels and conversions
 

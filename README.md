@@ -13,6 +13,7 @@ The firmware is built on [SensESP](https://signalk.org/SensESP/) and derives fro
 - Panel (ignition-switched) 12 V voltage on A2, used to detect ignition and alternator charging.
 - Saildrive seal, coolant over-temperature and low oil pressure alarms on D2, D3 and D4 (active-low).
 - Alarm gating on engine state, so a switched-off engine or a cranking engine does not raise false alarms; plus a derived not-charging alarm.
+- Seawater inlet, exhaust outlet, engine room and alternator temperatures from DS18B20 sensors on the 1-Wire header.
 
 ```mermaid
 flowchart LR
@@ -23,6 +24,7 @@ flowchart LR
     S2[Water temp switch]
     S3[Oil pressure switch]
     F[Fuel tank sender]
+    TS[4 DS18B20<br/>temperature sensors]
   end
   subgraph HALMET["HALMET (ESP32)"]
     D1[D1 tacho]
@@ -31,6 +33,7 @@ flowchart LR
     D3[D3 alarm]
     D4[D4 alarm]
     A1[A1 sender]
+    OW[1-Wire header]
     FW[SensESP firmware<br/>engine state and alarm gating]
   end
   T --> D1
@@ -39,7 +42,8 @@ flowchart LR
   S2 --> D3
   S3 --> D4
   F --> A1
-  D1 & A2 & D2 & D3 & D4 & A1 --> FW
+  TS --> OW
+  D1 & A2 & D2 & D3 & D4 & A1 & OW --> FW
   FW -- WiFi / WebSocket --> SK[(Signal K server)]
   FW -- CAN --> N2K[[NMEA 2000 backbone]]
   FW --> OLED[OLED display]
@@ -56,6 +60,10 @@ flowchart LR
 | D3 | Water temperature alarm | `propulsion.main.alarms.overTemperature` | PGN 127489 over temperature |
 | D4 | Oil pressure alarm | `propulsion.main.alarms.lowOilPressure` | PGN 127489 low oil pressure |
 | D1 + A2 + D4 | Derived | `propulsion.main.state.running`, `propulsion.main.alarms.notCharging` | PGN 127489 charge indicator |
+| 1-Wire | Seawater inlet temperature | `propulsion.main.seawaterInletTemperature` | PGN 130316 sea temperature |
+| 1-Wire | Exhaust outlet temperature | `propulsion.main.exhaustTemperature` | PGN 130316 exhaust gas temperature |
+| 1-Wire | Engine room temperature | `environment.inside.engineRoom.temperature` | PGN 130316 engine room temperature |
+| 1-Wire | Alternator temperature | `electrical.alternators.main.temperature` | PGN 130316 user-defined source 129 |
 
 Full details are in [docs/data-model.md](docs/data-model.md).
 
@@ -92,6 +100,7 @@ The first build downloads and compiles ESP-IDF; it takes several minutes.
 1. On first boot the device opens a WiFi access point named `Yanmar3GM30F`. Join it and configure your WiFi network in the web UI.
 2. Approve the device's access request in the Signal K server admin UI.
 3. Calibrate the tacho multiplier and the fuel tank curve in the web UI (see [docs/configuration-and-calibration.md](docs/configuration-and-calibration.md)).
+4. If you fit temperature sensors, connect them one at a time so each gets the right name (see [docs/temperature-sensors.md](docs/temperature-sensors.md)).
 
 ## Building and flashing
 
@@ -109,7 +118,7 @@ See [docs/build-and-flash.md](docs/build-and-flash.md) for pinned versions, OTA 
 
 ## Customizing
 
-Edit [src/main.cpp](src/main.cpp). Parts intended to be changed are marked with `EDIT:` comments: hostname, NMEA 2000 product and device information, tank inputs, alarm inputs, and the engine-state thresholds. Most runtime settings (Signal K paths, tacho multiplier, tank curve, NMEA 2000 instances) can be changed in the web UI without rebuilding.
+Edit [src/main.cpp](src/main.cpp). Parts intended to be changed are marked with `EDIT:` comments: hostname, NMEA 2000 product and device information, tank inputs, temperature sensors, alarm inputs, and the engine-state thresholds. Most runtime settings (Signal K paths, tacho multiplier, tank curve, NMEA 2000 instances) can be changed in the web UI without rebuilding.
 
 ## Documentation
 
@@ -118,6 +127,7 @@ Edit [src/main.cpp](src/main.cpp). Parts intended to be changed are marked with 
 | [docs/README.md](docs/README.md) | Documentation index |
 | [docs/architecture.md](docs/architecture.md) | System and software architecture, data flow, scheduling |
 | [docs/hardware-and-wiring.md](docs/hardware-and-wiring.md) | HALMET pinout, Yanmar harness wiring, electrical levels |
+| [docs/temperature-sensors.md](docs/temperature-sensors.md) | Installing the DS18B20 sensors: connection, placement, cable routing, assignment |
 | [docs/engine-state-and-alarms.md](docs/engine-state-and-alarms.md) | Ignition, charging and running detection; alarm gating |
 | [docs/data-model.md](docs/data-model.md) | Signal K paths, NMEA 2000 PGNs, configuration paths |
 | [docs/build-and-flash.md](docs/build-and-flash.md) | Reproducible build, pinned toolchain, flashing, OTA |

@@ -15,7 +15,7 @@ HALMET sits in parallel with the original Yanmar cockpit panel. The panel keeps 
 flowchart LR
   engine["Yanmar 3GM30F<br/>and cockpit panel"] -- electrical signals --> halmet["HALMET<br/>+ this firmware"]
   halmet -- "Signal K deltas<br/>(WebSocket, WiFi)" --> sk[("Signal K server")]
-  halmet -- "PGN 127488, 127489, 127505<br/>(CAN)" --> n2k[["NMEA 2000 network"]]
+  halmet -- "PGN 127488, 127489,<br/>127505, 130316<br/>(CAN)" --> n2k[["NMEA 2000 network"]]
   browser["Web browser"] -- "HTTP :80<br/>config and status" --> halmet
   sk --> apps["Apps, dashboards,<br/>data logging"]
   n2k --> mfd["MFDs, gateways"]
@@ -40,6 +40,7 @@ flowchart TB
   A1[A1 fuel sender] --> ADS
   A2[A2 panel 12 V] --> ADS
   D[D1 tacho, D2..D4 alarms] --> DIN
+  TS[4 DS18B20 sensors] -- 1-Wire GPIO 4 --> ESP
   CAN --> BUS[[NMEA 2000]]
   ESP -. WiFi .-> AP((WiFi AP / router))
 ```
@@ -49,9 +50,9 @@ flowchart TB
 ```mermaid
 flowchart TB
   APP["Application: src/main.cpp<br/>inputs, engine state, alarm gating, outputs"]
-  HELP["Board helpers: halmet_analog, halmet_digital,<br/>n2k_senders, halmet_display, counting_nmea2000"]
+  HELP["Board helpers: halmet_analog, halmet_digital, halmet_temperature,<br/>n2k_senders, halmet_display, counting_nmea2000"]
   SENSESP["SensESP 3.x<br/>producers/consumers, config UI, Signal K client"]
-  LIBS["NMEA2000-library + NMEA2000_twai, Adafruit ADS1X15 / SSD1306,<br/>ReactESP event loop, ArduinoJson"]
+  LIBS["NMEA2000-library + NMEA2000_twai, Adafruit ADS1X15 / SSD1306,<br/>SensESP OneWire + OneWireNg,<br/>ReactESP event loop, ArduinoJson"]
   CORE["Arduino-ESP32 core"]
   IDF["ESP-IDF 5.3.2 (built from source)<br/>FreeRTOS, mbedTLS, TWAI, PCNT, WiFi"]
   APP --> HELP --> SENSESP --> LIBS --> CORE --> IDF
@@ -70,6 +71,7 @@ flowchart LR
     D2in["D2 DigitalInputState<br/>100 ms"]
     D3in["D3 DigitalInputState<br/>100 ms"]
     D4in["D4 DigitalInputState<br/>100 ms"]
+    OWin["4 DS18B20, 1-Wire<br/>2 s"]
   end
 
   D1in --> FREQ["Frequency<br/>× multiplier (1/100)"] --> REVS(["revolutions, Hz"])
@@ -101,9 +103,15 @@ flowchart LR
   ALARMS --> P489
   LEVEL --> P505["PGN 127505<br/>every 2.5 s"]
 
+  OWin --> TEMPS(["4 temperatures, K"])
+  TEMPS --> SK
+  TEMPS --> P130["PGN 130316<br/>every 2 s"]
+
   REVS --> DISP[OLED]
   LEVEL --> DISP
   ALARMS --> DISP
+  TEMPS --> DISP
+  VOLT --> DISP
 ```
 
 ## Scheduling
@@ -120,11 +128,14 @@ Everything runs on one cooperative event loop (ReactESP, through `event_loop()`)
 | 500 ms | Engine state and alarm gating, re-emit of all gated outputs | `main.cpp` |
 | 500 ms | PGN 127489 Engine Parameters, Dynamic | `n2k_senders.h` |
 | 1 s | OLED: IP address and alarm row | `main.cpp` |
+| 3 s | OLED: next temperature | `main.cpp` |
 | 1 s | NMEA 2000 watchdog (if enabled) | `main.cpp` |
 | 2 s | Status page: largest free heap block, main loop stack | `main.cpp` |
+| 2 s | DS18B20 conversion start, result read 750 ms later | `halmet_temperature.cpp` |
+| 2 s | PGN 130316 Temperature, one per sensor | `n2k_senders.h` |
 | 2.5 s | PGN 127505 Fluid Level | `n2k_senders.h` |
 
-Because the loop is cooperative, a callback that waits forever stops everything, alarms and NMEA 2000 included. ADS1115 reads therefore go through `ReadADS1115Volts()`, which waits about 8 ms for a conversion and gives up after 50 ms. A failed read emits nothing. The Adafruit `readADC_SingleEnded()` has no timeout and must not be used.
+Because the loop is cooperative, a callback that waits forever stops everything, alarms and NMEA 2000 included. ADS1115 reads therefore go through `ReadADS1115Volts()`, which waits about 8 ms for a conversion and gives up after 50 ms. A failed read emits nothing. The Adafruit `readADC_SingleEnded()` has no timeout and must not be used. The DS18B20 conversion takes 750 ms, but the loop does not wait for it: a delayed event reads the result.
 
 ```mermaid
 sequenceDiagram
@@ -172,10 +183,14 @@ classDiagram
     ConnectTachoSender()
     ConnectAlarmSender()
   }
+  class halmet_temperature {
+    ConnectTemperatureSensors()
+  }
   class n2k_senders {
     N2kEngineParameterRapidSender
     N2kEngineParameterDynamicSender
     N2kFluidLevelSender
+    N2kTemperatureSender
   }
   class CountingNMEA2000 {
     SendMsg()
@@ -187,6 +202,7 @@ classDiagram
   }
   main_cpp --> halmet_analog
   main_cpp --> halmet_digital
+  main_cpp --> halmet_temperature
   main_cpp --> n2k_senders
   main_cpp --> halmet_display
   n2k_senders --> CountingNMEA2000

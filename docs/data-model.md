@@ -10,6 +10,7 @@ flowchart LR
     lvl[tank level]
     vol[tank volume]
     v2[A2 voltage]
+    temp[4 temperatures]
   end
   subgraph Derived
     ign[ignition]
@@ -23,6 +24,7 @@ flowchart LR
   v2 --> N489[PGN 127489]
   al --> N489
   lvl --> N505[PGN 127505]
+  temp --> N130[PGN 130316]
 ```
 
 ## Signal K
@@ -43,6 +45,12 @@ All values are sent as deltas from the source named after the hostname (`Yanmar3
 | `propulsion.main.alarms.overTemperature` | boolean | 500 ms | D3, A2 | `/Alarm D3/SK Path` |
 | `propulsion.main.alarms.lowOilPressure` | boolean | 500 ms | D4, A2, D1 | `/Alarm D4/SK Path` |
 | `propulsion.main.alarms.notCharging` | boolean | 500 ms | A2, D1 | `/Engine State/Not Charging SK Path` |
+| `propulsion.main.seawaterInletTemperature` | number, K | 2 s | 1-Wire | `/Temperature/Seawater Inlet/SK Path` |
+| `propulsion.main.exhaustTemperature` | number, K | 2 s | 1-Wire | `/Temperature/Exhaust Outlet/SK Path` |
+| `environment.inside.engineRoom.temperature` | number, K | 2 s | 1-Wire | `/Temperature/Engine Room/SK Path` |
+| `electrical.alternators.main.temperature` | number, K | 2 s | 1-Wire | `/Temperature/Alternator/SK Path` |
+
+Temperatures are in kelvin, as Signal K requires (°C = K − 273.15). `propulsion.main.seawaterInletTemperature` is not in the Signal K specification, like `propulsion.main.alternatorVoltage`; the other three temperature paths are.
 
 Booleans are `true` when the state is on or the alarm is active. The raw `alarm.D2` to `alarm.D4` outputs of the upstream example are disabled; the gated values replace them.
 
@@ -85,8 +93,9 @@ Example delta:
 | 127488 | Engine Parameters, Rapid Update | 100 ms | engine 0 | 1 s |
 | 127489 | Engine Parameters, Dynamic | 500 ms | engine 0 | 5 s |
 | 127505 | Fluid Level | 2 500 ms | tank 0, type Fuel | 10 s |
+| 130316 | Temperature, Extended Range | 2 000 ms per sensor | temperature 0 to 3 | 10 s |
 
-A field whose input has expired is sent as "not available". This includes the alternator potential and the tank level when the ADS1115 stops answering. PGN 127488 and 127489 are sent even when every field is unavailable.
+A field whose input has expired is sent as "not available". This includes the alternator potential and the tank level when the ADS1115 stops answering. PGN 127488 and 127489 are sent even when every field is unavailable. PGN 130316 is not sent for a sensor until its first reading, so a sensor that is not fitted does not appear on the bus.
 
 ### PGN 127488 fields
 
@@ -115,6 +124,19 @@ A field whose input has expired is sent as "not available". This includes the al
 | Level | Tank level × 100, % |
 | Capacity | 200 L default (configurable) |
 
+### PGN 130316 fields
+
+One message per sensor. Instance and source are configurable.
+
+| Sensor | Instance | Source |
+|---|---|---|
+| Seawater Inlet | 0 | 0 (sea) |
+| Exhaust Outlet | 1 | 14 (exhaust gas) |
+| Engine Room | 2 | 3 (engine room) |
+| Alternator | 3 | 129 (user defined) |
+
+The set temperature field is not available. See [temperature-sensors.md](temperature-sensors.md#behaviour) for the limits of the sea temperature and the alternator source.
+
 ## Configuration (web UI)
 
 Settings are stored as JSON files in the SPIFFS partition and survive reboots and OTA updates. Paths marked *restart* take effect after a reboot.
@@ -139,10 +161,14 @@ flowchart TB
   es --> e2[Panel Voltage SK Path]
   root --> al["/Alarm D2, D3, D4"]
   al --> l1[SK Path]
+  root --> temp["/Temperature/&lt;name&gt;"]
+  temp --> m1[Sensor]
+  temp --> m2[SK Path]
   root --> n2k["/NMEA 2000"]
   n2k --> n1[Engine 1 Rapid Update]
   n2k --> n2[Engine 1 Dynamic]
   n2k --> n3[Enable Watchdog]
+  n2k --> n4[Temperature &lt;name&gt;]
 ```
 
 | Config path | Contents | Default |
@@ -156,7 +182,11 @@ flowchart TB
 | `/NMEA 2000/Engine 1 Rapid Update` | `engine_instance` | 0 |
 | `/NMEA 2000/Engine 1 Dynamic` | `engine_instance` | 0 |
 | `/NMEA 2000/Enable Watchdog` | Reboot after 2 min without received N2K messages (*restart*) | off |
+| `/Temperature/<name>/Sensor` | 1-Wire `address` of the DS18B20 (*restart*); `found` is read-only | Next free sensor, stored at first detection |
+| `/NMEA 2000/Temperature <name>` | `temperature_instance`, `temperature_source` | See [PGN 130316 fields](#pgn-130316-fields) |
 | SK path items listed above | Signal K path | as in the Signal K table |
+
+`<name>` is `Seawater Inlet`, `Exhaust Outlet`, `Engine Room` or `Alternator`.
 
 The tank volume (120 L) and the NMEA 2000 tank capacity (200 L) are independent defaults. Set both to the real capacity of your tank.
 
@@ -180,3 +210,5 @@ Optional. The firmware looks for a display at I2C address 0x3C at boot and skips
 | 2 | `Tank A1: <percent>` |
 | 3 | `RPM D1: <rpm>` |
 | 4 | `Alarm: <c><s><t><o>`, `*` active, `_` inactive: not charging, saildrive, temperature, oil |
+| 5 | `Sea inlet: 18.5 C`, then `Exhaust`, `Eng room`, `Alternator`: one connected DS18B20 at a time, next one every 3 s. Sensors without a reading in the last 10 s are skipped; empty if none answers |
+| 6 | `A2: 12.6 V`: panel voltage, updated every 500 ms. Keeps the last value if the ADS1115 stops answering |

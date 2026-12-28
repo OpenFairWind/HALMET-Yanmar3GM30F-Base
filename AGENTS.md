@@ -4,7 +4,7 @@ Guidance for AI coding agents and human contributors working on this repository.
 
 ## What this project is
 
-ESP32 firmware for the Hat Labs HALMET board, configured for a Yanmar 3GM30F engine. It is a PlatformIO project built on SensESP 3.x (Arduino on ESP-IDF). It reads a tacho, a fuel sender, the panel voltage and three alarm switches, then publishes the results to Signal K (WiFi) and NMEA 2000 (CAN). See [README.md](README.md) and [docs/](docs/README.md). Users install released binaries from the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/).
+ESP32 firmware for the Hat Labs HALMET board, configured for a Yanmar 3GM30F engine. It is a PlatformIO project built on SensESP 3.x (Arduino on ESP-IDF). It reads a tacho, a fuel sender, the panel voltage, three alarm switches and four DS18B20 temperature sensors, then publishes the results to Signal K (WiFi) and NMEA 2000 (CAN). See [README.md](README.md) and [docs/](docs/README.md). Users install released binaries from the [web flasher](https://openfairwind.github.io/HALMET-Yanmar3GM30F-Base/).
 
 ## Repository layout
 
@@ -13,7 +13,8 @@ ESP32 firmware for the Hat Labs HALMET board, configured for a Yanmar 3GM30F eng
 | `src/main.cpp` | Application wiring: inputs, engine-state logic, alarm gating, outputs. Most changes go here. |
 | `src/halmet_analog.*` | ADS1115 reads with timeout (`ReadADS1115Volts`), tank sender (`ConnectTankSender`) and voltage input (`ADS1115VoltageInput`). |
 | `src/halmet_digital.*` | Tacho (`ConnectTachoSender`, PCNT based) and alarm (`ConnectAlarmSender`) inputs. |
-| `src/n2k_senders.h` | NMEA 2000 senders for PGN 127488, 127489 and 127505. |
+| `src/halmet_temperature.*` | DS18B20 sensors on the 1-Wire bus (`ConnectTemperatureSensors`). |
+| `src/n2k_senders.h` | NMEA 2000 senders for PGN 127488, 127489, 127505 and 130316. |
 | `src/counting_nmea2000.h` | `tNMEA2000_esp32` subclass that counts transmitted messages. |
 | `src/halmet_display.*` | SSD1306 OLED helpers. |
 | `src/halmet_const.h` | HALMET pin and I2C address constants. |
@@ -77,6 +78,7 @@ When you change behaviour, update the matching document in the same commit:
 | Change | Update |
 |---|---|
 | Pin, wiring, input type | `docs/hardware-and-wiring.md`, `docs/figures/wiring.svg`, README table |
+| Temperature sensor, 1-Wire wiring | `docs/temperature-sensors.md`, `docs/figures/temperature-wiring.svg`, `docs/figures/temperature-placement.svg` |
 | Threshold, delay, gating rule | `docs/engine-state-and-alarms.md`, `docs/figures/a2-voltage-bands.svg` |
 | Signal K path, PGN, config path | `docs/data-model.md`, README table |
 | Build environment, dependency, sdkconfig, partitions | `docs/build-and-flash.md`, `docs/figures/partition-map.svg`, `.github/workflows/ci.yml` (cache key, invariant checks) |

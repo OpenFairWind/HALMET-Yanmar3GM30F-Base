@@ -392,6 +392,77 @@ const String ConfigSchema(const N2kFluidLevelSender& obj) {
     })###";
 };
 
+/**
+ * @brief Transmit NMEA 2000 PGN 130316: Temperature, Extended Range
+ *
+ * Nothing is sent until the first reading, so a sensor that is not fitted does
+ * not appear on the bus. If the readings stop later, the temperature is sent
+ * as "not available".
+ */
+class N2kTemperatureSender : public sensesp::FileSystemSaveable {
+ public:
+  N2kTemperatureSender(String config_path, uint8_t temperature_instance,
+                       uint8_t temperature_source, CountingNMEA2000* nmea2000)
+      : sensesp::FileSystemSaveable{config_path},
+        nmea2000_{nmea2000},
+        temperature_instance_{temperature_instance},
+        temperature_source_{temperature_source} {
+    this->load();
+    sensesp::event_loop()->onRepeat(kRepeatIntervalMs, [this]() {
+      if (!received_) return;
+      tN2kMsg N2kMsg;
+      SetN2kTemperatureExt(N2kMsg, 0xff, temperature_instance_,
+                           static_cast<tN2kTempSource>(temperature_source_),
+                           age_ < kExpiryMs ? temperature_ : N2kDoubleNA);
+      nmea2000_->SendMsg(N2kMsg);
+    });
+  }
+
+  /// Store a new reading, in kelvin.
+  void set_temperature(double temperature) {
+    temperature_ = temperature;
+    age_ = 0;
+    received_ = true;
+  }
+
+  virtual bool from_json(const JsonObject& config) override {
+    if (!config["temperature_instance"].is<uint8_t>() ||
+        !config["temperature_source"].is<uint8_t>()) {
+      return false;
+    }
+    temperature_instance_ = config["temperature_instance"];
+    temperature_source_ = config["temperature_source"];
+    return true;
+  }
+
+  virtual bool to_json(JsonObject& config) override {
+    config["temperature_instance"] = temperature_instance_;
+    config["temperature_source"] = temperature_source_;
+    return true;
+  }
+
+ protected:
+  static constexpr unsigned int kRepeatIntervalMs = 2000;
+  static constexpr unsigned int kExpiryMs = 10000;
+
+  CountingNMEA2000* nmea2000_;
+  uint8_t temperature_instance_;
+  uint8_t temperature_source_;
+  double temperature_ = N2kDoubleNA;
+  elapsedMillis age_;
+  bool received_ = false;
+};
+
+inline const String ConfigSchema(const N2kTemperatureSender& obj) {
+  return R"###({
+    "type": "object",
+    "properties": {
+      "temperature_instance": { "title": "Temperature instance", "type": "integer", "description": "Temperature NMEA 2000 instance number (0-252), unique on the bus" },
+      "temperature_source": { "title": "Temperature source", "type": "integer", "description": "NMEA 2000 source type: 0 sea, 3 engine room, 14 exhaust gas, 129 and up user defined" }
+    }
+  })###";
+}
+
 }  // namespace halmet
 
 #endif  // HALMET_SRC_N2K_SENDERS_H_

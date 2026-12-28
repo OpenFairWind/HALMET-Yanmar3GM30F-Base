@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<rect width="980" height="560" fill="#ffffff"/>
+<text x="490" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#222">DS18B20 sensors on the HALMET 1-Wire header</text>
+<rect x="20" y="150" width="220" height="230" rx="8" fill="#e6f0fb" stroke="#2a64a8" stroke-width="1.5" />
+<text x="130" y="176" text-anchor="middle" fill="#163e6e" font-size="15" font-weight="bold">HALMET</text>
+<text x="40" y="204" text-anchor="start" fill="#333" font-size="13">2.2 kΩ pull-up on board:</text>
+<text x="40" y="221" text-anchor="start" fill="#333" font-size="13">add no resistor</text>
+<text x="130" y="355" text-anchor="middle" fill="#333" font-size="13">1-Wire header, 2.54 mm</text>
+<text x="130" y="371" text-anchor="middle" fill="#333" font-size="12">(not fitted at the factory)</text>
+<circle cx="216" cy="250" r="6" fill="#d4a800"/>
+<text x="200" y="255" text-anchor="end" fill="#163e6e" font-size="13" font-weight="bold">DQ</text>
+<text x="262" y="243" text-anchor="start" fill="#333" font-size="12">yellow: data</text>
+<circle cx="216" cy="285" r="6" fill="#c0392b"/>
+<text x="200" y="290" text-anchor="end" fill="#163e6e" font-size="13" font-weight="bold">3V3</text>
+<text x="262" y="278" text-anchor="start" fill="#333" font-size="12">red: 3.3 V</text>
+<circle cx="216" cy="320" r="6" fill="#222"/>
+<text x="200" y="325" text-anchor="end" fill="#163e6e" font-size="13" font-weight="bold">GND</text>
+<text x="262" y="313" text-anchor="start" fill="#333" font-size="12">black: ground</text>
+<rect x="400" y="70" width="150" height="440" rx="8" fill="#f3f3f3" stroke="#666" stroke-width="1.5" />
+<text x="475" y="94" text-anchor="middle" fill="#333" font-size="14" font-weight="bold">Junction box</text>
+<text x="475" y="500" text-anchor="middle" fill="#333" font-size="12">one rail per colour</text>
+<path d="M440,115 L440,480" fill="none" stroke="#d4a800" stroke-width="5" />
+<path d="M475,115 L475,480" fill="none" stroke="#c0392b" stroke-width="5" />
+<path d="M510,115 L510,480" fill="none" stroke="#222" stroke-width="5" />
+<path d="M222,250 L440,250" fill="none" stroke="#d4a800" stroke-width="2.5" />
+<circle cx="440" cy="250" r="5" fill="#d4a800" stroke="#fff"/>
+<path d="M222,285 L475,285" fill="none" stroke="#c0392b" stroke-width="2.5" />
+<circle cx="475" cy="285" r="5" fill="#c0392b" stroke="#fff"/>
+<path d="M222,320 L510,320" fill="none" stroke="#222" stroke-width="2.5" />
+<circle cx="510" cy="320" r="5" fill="#222" stroke="#fff"/>
+<text x="318" y="346" text-anchor="middle" fill="#333" font-size="12">bus cable, twisted pair</text>
+<text x="318" y="362" text-anchor="middle" fill="#333" font-size="12">(DQ twisted with GND)</text>
+<path d="M440,115 L700,115" fill="none" stroke="#d4a800" stroke-width="2" />
+<circle cx="440" cy="115" r="4" fill="#d4a800" stroke="#fff"/>
+<path d="M475,125 L700,125" fill="none" stroke="#c0392b" stroke-width="2" />
+<circle cx="475" cy="125" r="4" fill="#c0392b" stroke="#fff"/>
+<path d="M510,135 L700,135" fill="none" stroke="#222" stroke-width="2" />
+<circle cx="510" cy="135" r="4" fill="#222" stroke="#fff"/>
+<rect x="700" y="110" width="34" height="30" rx="4" fill="#ccc" stroke="#555"/>
+<circle cx="717" cy="125" r="10" fill="#1d5c2c"/>
+<text x="717" y="130" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">1</text>
+<text x="746" y="123" text-anchor="start" fill="#333" font-size="14" font-weight="bold">Seawater Inlet</text>
+<text x="746" y="141" text-anchor="start" fill="#333" font-size="12">raw water hose, before the pump</text>
+<path d="M440,195 L700,195" fill="none" stroke="#d4a800" stroke-width="2" />
+<circle cx="440" cy="195" r="4" fill="#d4a800" stroke="#fff"/>
+<path d="M475,205 L700,205" fill="none" stroke="#c0392b" stroke-width="2" />
+<circle cx="475" cy="205" r="4" fill="#c0392b" stroke="#fff"/>
+<path d="M510,215 L700,215" fill="none" stroke="#222" stroke-width="2" />
+<circle cx="510" cy="215" r="4" fill="#222" stroke="#fff"/>
+<rect x="700" y="190" width="34" height="30" rx="4" fill="#ccc" stroke="#555"/>
+<circle cx="717" cy="205" r="10" fill="#1d5c2c"/>
+<text x="717" y="210" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">2</text>
+<text x="746" y="203" text-anchor="start" fill="#333" font-size="14" font-weight="bold">Exhaust Outlet</text>
+<text x="746" y="221" text-anchor="start" fill="#333" font-size="12">wet hose, after the mixing elbow</text>
+<path d="M440,360 L700,360" fill="none" stroke="#d4a800" stroke-width="2" />
+<circle cx="440" cy="360" r="4" fill="#d4a800" stroke="#fff"/>
+<path d="M475,370 L700,370" fill="none" stroke="#c0392b" stroke-width="2" />
+<circle cx="475" cy="370" r="4" fill="#c0392b" stroke="#fff"/>
+<path d="M510,380 L700,380" fill="none" stroke="#222" stroke-width="2" />
+<circle cx="510" cy="380" r="4" fill="#222" stroke="#fff"/>
+<rect x="700" y="355" width="34" height="30" rx="4" fill="#ccc" stroke="#555"/>
+<circle cx="717" cy="370" r="10" fill="#1d5c2c"/>
+<text x="717" y="375" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">3</text>
+<text x="746" y="368" text-anchor="start" fill="#333" font-size="14" font-weight="bold">Engine Room</text>
+<text x="746" y="386" text-anchor="start" fill="#333" font-size="12">free air, away from hot parts</text>
+<path d="M440,440 L700,440" fill="none" stroke="#d4a800" stroke-width="2" />
+<circle cx="440" cy="440" r="4" fill="#d4a800" stroke="#fff"/>
+<path d="M475,450 L700,450" fill="none" stroke="#c0392b" stroke-width="2" />
+<circle cx="475" cy="450" r="4" fill="#c0392b" stroke="#fff"/>
+<path d="M510,460 L700,460" fill="none" stroke="#222" stroke-width="2" />
+<circle cx="510" cy="460" r="4" fill="#222" stroke="#fff"/>
+<rect x="700" y="435" width="34" height="30" rx="4" fill="#ccc" stroke="#555"/>
+<circle cx="717" cy="450" r="10" fill="#1d5c2c"/>
+<text x="717" y="455" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">4</text>
+<text x="746" y="448" text-anchor="start" fill="#333" font-size="14" font-weight="bold">Alternator</text>
+<text x="746" y="466" text-anchor="start" fill="#333" font-size="12">case, clear of belt and B+</text>
+<text x="650" y="492" text-anchor="middle" fill="#333" font-size="12">sensor cables: up to 3 m each</text>
+<text x="20" y="530" text-anchor="start" fill="#333" font-size="13">Wire colours are those of the Hat Labs DS18B20 cable. Check your own cable before connecting.</text>
+<text x="20" y="548" text-anchor="start" fill="#333" font-size="13">Do not join this GND to engine ground or battery negative.</text>
+</svg>

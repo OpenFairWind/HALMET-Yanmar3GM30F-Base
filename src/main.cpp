@@ -5,7 +5,8 @@
 // measurement, from the physical input pin to the network outputs:
 //
 //   physical input  ->  sensor object  ->  (transforms)  ->  outputs
-//   (pin, ADC)          (produces values)                  (Signal K, NMEA 2000,
+//   (pin, ADC)          (produces values)                  (Signal K,
+//                                                           NMEA 2000,
 //                                                           OLED display)
 //
 // What is measured:
@@ -14,6 +15,8 @@
 //   - D1: tacho (engine speed), counted with the ESP32 PCNT peripheral.
 //   - D2, D3, D4: alarm switches (saildrive seal, water temperature, oil
 //     pressure).
+//   - 1-Wire: four DS18B20 temperature sensors (seawater inlet, exhaust outlet,
+//     engine room, alternator).
 //
 // A key idea to understand before reading on: SensESP is a *reactive*
 // framework. Instead of writing a big loop that polls every sensor, you build
@@ -41,6 +44,8 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 
+#include <algorithm>
+#include <iterator>
 #include <memory>
 
 // Project-local NMEA 2000 driver that also counts transmitted messages.
@@ -85,6 +90,7 @@
 #include "halmet_digital.h"
 #include "halmet_display.h"
 #include "halmet_serial.h"
+#include "halmet_temperature.h"
 #include "sensesp/net/http_server.h"
 #include "sensesp/net/networking.h"
 
@@ -442,6 +448,12 @@ void setup() {
   a2_voltage->connect_to(new LambdaConsumer<float>(
       [](float value) { debugD("Voltage A2: %f", value); }));
 
+  if (display_present) {
+    // Show the panel voltage on line 6, in volts.
+    a2_voltage->connect_to(new LambdaConsumer<float>([](float value) {
+      PrintValue(display, 6, "A2", String(value, 1) + " V");
+    }));
+  }
 
 #ifdef ENABLE_SIGNALK
   // Ignition-switched panel supply = engine alternator potential
@@ -457,6 +469,66 @@ void setup() {
       ->set_sort_order(3020);
   a2_voltage->connect_to(a2_sk_output);
 #endif
+
+  ///////////////////////////////////////////////////////////////////
+  // 1-Wire temperature sensors
+  //
+  // Four DS18B20 sensors share the data line of the 1-Wire header (GPIO 4).
+  // They are told apart by their factory address, not by their position on the
+  // cable: check once, in the web UI, that each name got the right sensor (see
+  // docs/configuration-and-calibration.md). They are measurements only and
+  // raise no alarm.
+  // EDIT: Add, remove or rename sensors here. The name is part of the config
+  // path, so renaming a sensor resets its settings.
+  auto temperatures = ConnectTemperatureSensors(
+      kOneWirePin,
+      {
+          {"Seawater Inlet", "propulsion.main.seawaterInletTemperature",
+           "Raw water entering the engine cooling circuit", 3100},
+          {"Exhaust Outlet", "propulsion.main.exhaustTemperature",
+           "Seawater and exhaust gas mix after the mixing elbow", 3110},
+          {"Engine Room", "environment.inside.engineRoom.temperature",
+           "Air in the engine compartment", 3120},
+          {"Alternator", "electrical.alternators.main.temperature",
+           "Alternator case", 3130},
+      },
+      enable_signalk_output);
+
+#ifdef ENABLE_NMEA2000_OUTPUT
+  // Each temperature is sent as PGN 130316, in the same order as above. The
+  // source type tells displays what is measured. NMEA 2000 has none for an
+  // alternator, so that one uses a user-defined number.
+  // EDIT: Keep this list in step with the sensors above. Instances and source
+  // types can also be changed in the web UI.
+  const uint8_t kAlternatorTempSource = 129;
+  const struct {
+    const char* config_path;
+    const char* title;
+    uint8_t source;
+  } n2k_temperatures[] = {
+      {"/NMEA 2000/Temperature Seawater Inlet",
+       "Seawater Inlet Temperature NMEA 2000", N2kts_SeaTemperature},
+      {"/NMEA 2000/Temperature Exhaust Outlet",
+       "Exhaust Outlet Temperature NMEA 2000", N2kts_ExhaustGasTemperature},
+      {"/NMEA 2000/Temperature Engine Room",
+       "Engine Room Temperature NMEA 2000", N2kts_EngineRoomTemperature},
+      {"/NMEA 2000/Temperature Alternator", "Alternator Temperature NMEA 2000",
+       kAlternatorTempSource},
+  };
+  for (size_t i = 0; i < temperatures.size() && i < std::size(n2k_temperatures);
+       i++) {
+    const auto& output = n2k_temperatures[i];
+    // Instances 0 to 3, in list order.
+    auto sender = new N2kTemperatureSender(output.config_path, i, output.source,
+                                           nmea2000);
+    ConfigItem(sender)
+        ->set_title(output.title)
+        ->set_description("NMEA 2000 temperature, PGN 130316")
+        ->set_sort_order(3102 + 10 * i);
+    temperatures[i]->connect_to(new LambdaConsumer<float>(
+        [sender](float value) { sender->set_temperature(value); }));
+  }
+#endif  // ENABLE_NMEA2000_OUTPUT
 
   ///////////////////////////////////////////////////////////////////
   // Digital alarm inputs
@@ -789,7 +861,8 @@ void setup() {
   ///////////////////////////////////////////////////////////////////
   // Display setup
   //
-  // Display lines: 1 = IP address, 2 = tank level, 3 = rpm, 4 = alarms.
+  // Display lines: 1 = IP address, 2 = tank level, 3 = rpm, 4 = alarms,
+  // 5 = temperatures, one sensor at a time, 6 = A2 voltage.
 
   // Connect the outputs to the display
   if (display_present) {
@@ -808,6 +881,46 @@ void setup() {
         state_string[i] = alarm_states[i] ? '*' : '_';
       }
       PrintValue(display, 4, "Alarm", state_string);
+    });
+
+    // Line 5 shows one temperature at a time and moves to the next sensor
+    // every 3 s. Sensors without a recent reading (not fitted, or no longer
+    // answering) are skipped, so an old value is never shown as current.
+    struct DisplayedTemperature {
+      const char* title;
+      float celsius = 0;
+      elapsedMillis age = 0;
+      bool received = false;
+      bool is_current() const { return received && age < 10000; }
+    };
+    // EDIT: Short names, in the order of the sensors above. A line holds 21
+    // characters, value included.
+    static DisplayedTemperature displayed[] = {
+        {"Sea inlet"}, {"Exhaust"}, {"Eng room"}, {"Alternator"}};
+    const size_t displayed_count =
+        std::min(temperatures.size(), std::size(displayed));
+    for (size_t i = 0; i < displayed_count; i++) {
+      DisplayedTemperature* item = &displayed[i];
+      temperatures[i]->connect_to(
+          new LambdaConsumer<float>([item](float value) {
+            item->celsius = value - 273.15;
+            item->age = 0;
+            item->received = true;
+          }));
+    }
+    event_loop()->onRepeat(3000, [displayed_count]() {
+      static size_t last = displayed_count - 1;  // so that the first is next
+      for (size_t step = 1; step <= displayed_count; step++) {
+        size_t i = (last + step) % displayed_count;
+        if (!displayed[i].is_current()) continue;
+        PrintValue(display, 5, displayed[i].title,
+                   String(displayed[i].celsius, 1) + " C");
+        last = i;
+        return;
+      }
+      // No sensor is answering: leave the line empty.
+      ClearRow(display, 5);
+      display->display();
     });
   }
 

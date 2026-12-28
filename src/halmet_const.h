@@ -22,8 +22,8 @@ const int kDigitalInputPin2 = GPIO_NUM_25;
 const int kDigitalInputPin3 = GPIO_NUM_27;
 const int kDigitalInputPin4 = GPIO_NUM_26;
 
-
-
+// 1-Wire data line, labeled DQ on the HALMET 1-Wire header
+const int kOneWirePin = GPIO_NUM_4;
 
 }  // namespace sensesp
 

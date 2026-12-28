@@ -18,6 +18,8 @@ The build is reproducible from the repository alone: the platform is pinned by U
 | NMEA2000_twai | Git default branch | `platformio.ini` URL |
 | Adafruit ADS1X15 | ^2.3.0 | `platformio.ini` |
 | Adafruit SSD1306 | ^2.5.1 | `platformio.ini` |
+| SensESP OneWire | ^3.0.2 (resolved 3.0.2) | `platformio.ini` |
+| OneWireNg | 0.13.3 (via SensESP OneWire) | SensESP OneWire |
 | ReactESP | 3.3.1 (via SensESP) | SensESP |
 | ArduinoJson | 7.4.3 (via SensESP) | SensESP |
 | `espressif/esp_websocket_client` | ==1.7.0 | `src/idf_component.yml`, `dependencies.lock` |

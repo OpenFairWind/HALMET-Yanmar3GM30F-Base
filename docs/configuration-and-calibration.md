@@ -96,6 +96,15 @@ The two are separate settings with different defaults (120 L and 200 L). Set bot
 
 A wrong calibration shifts the ignition and charging thresholds. A 5 % error moves the 13.3 V charging threshold by about 0.7 V.
 
+## Temperature sensors
+
+The DS18B20 sensors are factory calibrated and need no calibration. What needs setting up is which sensor belongs to which name: follow [Assign each sensor to its name](temperature-sensors.md#assign-each-sensor-to-its-name).
+
+| Setting | Default | When to change |
+|---|---|---|
+| … Temperature Sensor → OneWire address | Next free sensor, stored at first detection | Names are swapped, or a sensor was replaced (restart to apply) |
+| … Temperature Signal K Path | See [data-model.md](data-model.md#signal-k) | Your dashboard expects another path |
+
 ## NMEA 2000 settings
 
 | Setting | Default | When to change |
@@ -103,6 +112,8 @@ A wrong calibration shifts the ignition and charging thresholds. A 5 % error mov
 | Engine 1 Rapid Update → engine instance | 0 | Twin engines, or another device already uses instance 0 |
 | Engine 1 Dynamic → engine instance | 0 | Keep equal to the rapid update instance |
 | Tank A1 NMEA 2000 → instance | 0 | Another fuel tank already uses instance 0 |
+| … Temperature NMEA 2000 → instance | 0 to 3 | Another device already uses the instance |
+| … Temperature NMEA 2000 → source | 0, 14, 3, 129 | Another sensor already provides sea temperature, or your plotter shows another source type |
 | Enable NMEA 2000 Watchdog | off | Turn on to reboot the device after 2 minutes without any received N2K message |
 
 If a chart plotter stops showing engine or fuel data after a firmware update, select HALMET again as the data source: its NMEA 2000 identity can change (see [build-and-flash.md](build-and-flash.md#upgrading-from-an-earlier-version)).
